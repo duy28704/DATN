@@ -17,11 +17,11 @@ export const AuthProvider = ({ children }) => {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
-  const login = async (email, password, captchaId, captchaAnswer, turnstileToken) => {
+  const login = async (email, password, turnstileToken) => {
     setLoading(true)
     setError('')
     try {
-      const fetchedUser = await apiService.auth.login(email, password, captchaId, captchaAnswer, turnstileToken)
+      const fetchedUser = await apiService.auth.login(email, password, turnstileToken)
       if (fetchedUser && fetchedUser.message === 'OTP_REQUIRED') {
         setLoading(false)
         return { otpRequired: true, username: fetchedUser.username, email: fetchedUser.email }
@@ -53,19 +53,23 @@ export const AuthProvider = ({ children }) => {
     }
   }
 
-  const register = async (name, email, password) => {
+  const register = async (name, email, password, phone = '', turnstileToken = '', otp = '') => {
     setLoading(true)
     setError('')
     try {
-      const fetchedUser = await apiService.auth.register(name, email, password)
+      const fetchedUser = await apiService.auth.register(name, email, password, phone, turnstileToken, otp)
+      if (fetchedUser && fetchedUser.message === 'OTP_REQUIRED') {
+        setLoading(false)
+        return { otpRequired: true, username: fetchedUser.username, email: fetchedUser.email }
+      }
       setUser(fetchedUser)
       localStorage.setItem('nexus_user', JSON.stringify(fetchedUser))
       setLoading(false)
-      return true
+      return { success: true }
     } catch (err) {
       setError(err.message || 'Đăng ký thất bại. Email có thể đã tồn tại.')
       setLoading(false)
-      return false
+      return { error: true }
     }
   }
 

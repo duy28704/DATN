@@ -1,9 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useContext } from 'react';
 import { apiService } from '../services/api';
 import { Loader2, RotateCcw, Trash2, ShieldAlert, Search, AlertCircle, Eye, X } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import ReactPaginate from 'react-paginate';
-import { formatDisplayPrice } from '../context/ProductContext';
+import { formatDisplayPrice, ProductContext } from '../context/ProductContext';
 
 const resolveComponent = (obj) => {
   if (!obj) return null;
@@ -91,6 +91,7 @@ const buildSpecs = (item) => {
 
 function ManageTrash() {
   const { showToast, showConfirm } = useToast();
+  const { categories: dynamicCategories, brands: dynamicBrands } = useContext(ProductContext);
   const [deletedProducts, setDeletedProducts] = useState([]);
   const [selectedIds, setSelectedIds] = useState([]);
   const [detailProduct, setDetailProduct] = useState(null);
@@ -332,14 +333,9 @@ function ManageTrash() {
                     style={{ borderRadius: '8px' }}
                   >
                     <option value="All">Tất cả hãng</option>
-                    <option value="NEXUS">NEXUS</option>
-                    <option value="ASUS">ASUS</option>
-                    <option value="MSI">MSI</option>
-                    <option value="ACER">ACER</option>
-                    <option value="LENOVO">LENOVO</option>
-                    <option value="DELL">DELL</option>
-                    <option value="HP">HP</option>
-                    <option value="APPLE">APPLE</option>
+                    {(dynamicBrands || []).map(b => (
+                      <option key={b.name} value={b.name}>{b.name}</option>
+                    ))}
                   </select>
                 </div>
 
@@ -352,10 +348,9 @@ function ManageTrash() {
                     style={{ borderRadius: '8px' }}
                   >
                     <option value="All">Tất cả danh mục</option>
-                    <option value="computing">Máy tính (Computing)</option>
-                    <option value="wearables">Đồ đeo (Wearables)</option>
-                    <option value="audio">Âm thanh (Audio)</option>
-                    <option value="input">Phụ kiện nhập (Input)</option>
+                    {(dynamicCategories || []).filter(c => c.id !== 'all').map(c => (
+                      <option key={c.id} value={c.name}>{c.name}</option>
+                    ))}
                   </select>
                 </div>
 
@@ -647,10 +642,6 @@ function ManageTrash() {
                         <td className="text-danger fw-bold">
                           {formatDisplayPrice(detailProduct.price, detailProduct.displayPrice)}
                         </td>
-                      </tr>
-                      <tr>
-                        <td className="text-secondary fw-semibold">Đánh giá</td>
-                        <td className="text-dark">★ {detailProduct.rating || '5.0'} ({detailProduct.reviewCount || 0} lượt đánh giá)</td>
                       </tr>
                       <tr>
                         <td className="text-secondary fw-semibold">Mô tả ngắn</td>

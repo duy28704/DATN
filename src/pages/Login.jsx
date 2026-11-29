@@ -12,7 +12,6 @@ import {
   Package,
   Edit3,
   MapPin,
-  CreditCard,
   ChevronDown,
   ChevronUp,
   Loader2,
@@ -35,6 +34,7 @@ const Login = ({ setCurrentPage }) => {
   const [turnstileToken, setTurnstileToken] = useState('')
   const [turnstileResetTrigger, setTurnstileResetTrigger] = useState(0)
   const [otpMode, setOtpMode] = useState(false)
+  const [otpFlowType, setOtpFlowType] = useState('login')
   const [otpCode, setOtpCode] = useState('')
   const [otpTarget, setOtpTarget] = useState({ username: '', email: '' })
   const [resendTimer, setResendTimer] = useState(0)
@@ -58,7 +58,7 @@ const Login = ({ setCurrentPage }) => {
   }, [resendTimer])
 
   // Dashboard Tabs
-  const [activeTab, setActiveTab] = useState('profile') // 'profile', 'orders', 'installments'
+  const [activeTab, setActiveTab] = useState('profile') // 'profile', 'orders'
 
   // Tab 1: Edit Profile states
   const [editMode, setEditMode] = useState(false)
@@ -74,10 +74,6 @@ const Login = ({ setCurrentPage }) => {
   const [orders, setOrders] = useState([])
   const [ordersLoading, setOrdersLoading] = useState(false)
   const [expandedOrder, setExpandedOrder] = useState(null)
-
-  // Tab 3: Installment requests states
-  const [installments, setInstallments] = useState([])
-  const [installmentsLoading, setInstallmentsLoading] = useState(false)
 
   // Clear errors on mode switch
   useEffect(() => {
@@ -98,7 +94,7 @@ const Login = ({ setCurrentPage }) => {
     }
   }, [user])
 
-  // Fetch Orders and Installments data on tab activation
+  // Fetch Orders data on tab activation
   useEffect(() => {
     if (!user) return
 
@@ -114,22 +110,8 @@ const Login = ({ setCurrentPage }) => {
       }
     }
 
-    const loadInstallmentsData = async () => {
-      setInstallmentsLoading(true)
-      try {
-        const reqs = await apiService.installments.getRequests(user.email)
-        setInstallments(reqs)
-      } catch (err) {
-        console.error(err)
-      } finally {
-        setInstallmentsLoading(false)
-      }
-    }
-
     if (activeTab === 'orders') {
       loadOrdersData()
-    } else if (activeTab === 'installments') {
-      loadInstallmentsData()
     }
   }, [activeTab, user])
 
@@ -188,15 +170,16 @@ const Login = ({ setCurrentPage }) => {
       return
     }
 
-    if (isLoginMode) {
-      if (!turnstileToken) {
-        setError('Vui lòng hoàn tất xác minh bảo mật (Turnstile CAPTCHA).')
-        return
-      }
+    if (!turnstileToken) {
+      setError('Vui lòng hoàn tất xác minh bảo mật (Turnstile CAPTCHA).')
+      return
+    }
 
-      const res = await login(formData.email, formData.password, null, null, turnstileToken)
+    if (isLoginMode) {
+      const res = await login(formData.email, formData.password, turnstileToken)
       if (res && res.otpRequired) {
         setSuccessMsg('Thông tin đăng nhập hợp lệ! Mã OTP đã được gửi về email của bạn.')
+        setOtpFlowType('login')
         setOtpTarget({ username: res.username, email: res.email })
         setOtpMode(true)
         setResendTimer(60)
@@ -206,30 +189,34 @@ const Login = ({ setCurrentPage }) => {
         setTimeout(() => {
           setSuccessMsg('')
           const saved = JSON.parse(localStorage.getItem('nexus_user'))
-          if (saved && (saved.role === 'ADMIN' || saved.role === 'STAFF')) {
+          if (saved && ['ADMIN', 'MANAGER', 'STAFF'].includes(saved.role)) {
             setCurrentPage('dashboard')
           } else {
             setCurrentPage('shop')
           }
         }, 1200)
       } else {
-        // Reset turnstile widget on error
         setTurnstileResetTrigger(prev => prev + 1)
         setTurnstileToken('')
       }
     } else {
-      const ok = await register(formData.name, formData.email, formData.password)
-      if (ok) {
+      const res = await register(formData.name, formData.email, formData.password, '', turnstileToken, '')
+      if (res && res.otpRequired) {
+        setSuccessMsg('Mã OTP xác minh đăng ký đã được gửi về email của bạn!')
+        setOtpFlowType('register')
+        setOtpTarget({ username: res.username, email: res.email })
+        setOtpMode(true)
+        setResendTimer(60)
+        setTimeout(() => setSuccessMsg(''), 4000)
+      } else if (res && res.success) {
         setSuccessMsg('Đăng ký tài khoản thành công! Đang chuyển hướng...')
         setTimeout(() => {
           setSuccessMsg('')
-          const saved = JSON.parse(localStorage.getItem('nexus_user'))
-          if (saved && (saved.role === 'ADMIN' || saved.role === 'STAFF')) {
-            setCurrentPage('dashboard')
-          } else {
-            setCurrentPage('shop')
-          }
+          setCurrentPage('shop')
         }, 1200)
+      } else {
+        setTurnstileResetTrigger(prev => prev + 1)
+        setTurnstileToken('')
       }
     }
   }
@@ -244,13 +231,19 @@ const Login = ({ setCurrentPage }) => {
       return
     }
 
-    const ok = await verifyOtp(otpTarget.username, otpCode)
+    let ok = false
+    if (otpFlowType === 'register') {
+      const res = await register(formData.name, formData.email, formData.password, '', '', otpCode)
+      ok = Boolean(res && res.success)
+    } else {
+      ok = await verifyOtp(otpTarget.username, otpCode)
+    }
     if (ok) {
       setSuccessMsg('Xác thực OTP thành công! Đang chuyển hướng...')
       setTimeout(() => {
         setSuccessMsg('')
         const saved = JSON.parse(localStorage.getItem('nexus_user'))
-        if (saved && (saved.role === 'ADMIN' || saved.role === 'STAFF')) {
+        if (saved && ['ADMIN', 'MANAGER', 'STAFF'].includes(saved.role)) {
           setCurrentPage('dashboard')
         } else {
           setCurrentPage('shop')
@@ -424,12 +417,6 @@ const Login = ({ setCurrentPage }) => {
                       onClick={() => setActiveTab('orders')}
                     >
                       <Package size={16} /> Lịch sử đơn hàng
-                    </button>
-                    <button
-                      className={`btn w-100 py-3 text-start fs-7 d-flex align-items-center gap-2 border-0 rounded ${activeTab === 'installments' ? 'bg-danger text-white' : 'text-secondary bg-transparent hover-red'}`}
-                      onClick={() => setActiveTab('installments')}
-                    >
-                      <CreditCard size={16} /> Hồ sơ trả góp
                     </button>
                   </div>
                 </div>
@@ -695,7 +682,6 @@ const Login = ({ setCurrentPage }) => {
                                                 <span className={`fs-8 ${order.status === 'Đã giao' ? 'text-white fw-medium' : 'text-secondary'}`}>Đã giao</span>
                                               </div>
                                             </div>
-                                            <p className="text-secondary fs-8 text-center mt-3 mb-0">Hành trình: <span className="text-white fw-medium">{order.deliveryDate}</span></p>
                                           </div>
 
                                           {/* Order Delivery and Payment Info */}
@@ -712,9 +698,6 @@ const Login = ({ setCurrentPage }) => {
                                             <div className="col-12 col-sm-6">
                                               <p className="text-danger fw-semibold mb-2 uppercase tracking-wider">Thanh toán</p>
                                               <p className="mb-1">Phương thức: <span className="text-white fw-medium">{translatePayment(order.paymentMethod)}</span></p>
-                                              {order.paymentCardInfo && <p className="mb-1">Thẻ: <span className="text-white fw-medium">{order.paymentCardInfo}</span></p>}
-                                              <p className="mb-1">Tạm tính: <span className="text-white display-font">{order.subtotal.toLocaleString('vi-VN')} ₫</span></p>
-                                              <p className="mb-1">Phí vận chuyển: <span className="text-white display-font">{order.shipping === 0 ? 'Miễn phí' : `${order.shipping.toLocaleString('vi-VN')} ₫`}</span></p>
                                               <p className="mb-0 text-white">Tổng cộng: <span className="text-danger fw-bold display-font fs-7">{order.total.toLocaleString('vi-VN')} ₫</span></p>
                                             </div>
                                           </div>
@@ -741,6 +724,26 @@ const Login = ({ setCurrentPage }) => {
                                               </div>
                                             ))}
                                           </div>
+                                          {(order.status === 'Chờ xác nhận' || order.status === 'Chờ thanh toán') && (
+                                            <div className="mt-3 text-end">
+                                              <button
+                                                type="button"
+                                                className="btn btn-sm btn-outline-danger"
+                                                onClick={async () => {
+                                                  if (!window.confirm(`Bạn chắc chắn muốn hủy đơn hàng #${order.id}?`)) return
+                                                  try {
+                                                    await apiService.orders.cancel(order.id, 'Khách hàng chủ động hủy đơn')
+                                                    const refreshed = await apiService.orders.getHistory(user.email)
+                                                    setOrders(refreshed)
+                                                  } catch (err) {
+                                                    alert(err.message)
+                                                  }
+                                                }}
+                                              >
+                                                Hủy đơn hàng
+                                              </button>
+                                            </div>
+                                          )}
                                         </div>
                                       </motion.div>
                                     )}
@@ -753,72 +756,7 @@ const Login = ({ setCurrentPage }) => {
                       </motion.div>
                     )}
 
-                    {/* Tab 3: Installment consultation requests tracking */}
-                    {activeTab === 'installments' && (
-                      <motion.div
-                        key="tab-installments"
-                        initial={{ opacity: 0, x: 10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -10 }}
-                        transition={{ duration: 0.2 }}
-                      >
-                        <h2 className="fs-5 text-white display-font mb-4">HỒ SƠ ĐĂNG KÝ TRẢ GÓP</h2>
-
-                        {installmentsLoading ? (
-                          <div className="d-flex flex-column align-items-center justify-content-center py-5 gap-3">
-                            <Loader2 size={36} className="spinner-border spinner-border-sm text-danger border-0" style={{ width: '36px', height: '36px' }} />
-                            <span className="text-secondary fs-7">Đang tải hồ sơ trả góp...</span>
-                          </div>
-                        ) : installments.length === 0 ? (
-                          <div className="text-center py-5 bg-black rounded" style={{ border: '1px solid rgba(255,255,255,0.02)' }}>
-                            <CreditCard size={48} className="text-secondary mb-3" />
-                            <p className="text-secondary fs-7 mb-0">Bạn chưa gửi yêu cầu trả góp nào.</p>
-                          </div>
-                        ) : (
-                          <div className="d-flex flex-column gap-3">
-                            {installments.map((req) => (
-                              <div
-                                key={req.id}
-                                className="p-4 rounded bg-black text-start"
-                                style={{ border: '1px solid var(--border-color)' }}
-                              >
-                                <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 border-bottom border-secondary border-opacity-10 pb-3 mb-3">
-                                  <div>
-                                    <h4 className="fs-7 text-white display-font mb-1">MÃ HỒ SƠ: #{req.id}</h4>
-                                    <span className="text-secondary fs-8">Ngày đăng ký: {req.createdDate}</span>
-                                  </div>
-                                  <span className={`badge py-2 px-3 rounded fs-8 ${getStatusBadgeClass(req.status)}`}>
-                                    {req.status}
-                                  </span>
-                                </div>
-
-                                <div className="row g-3 fs-8 text-secondary">
-                                  <div className="col-12 col-sm-6">
-                                    <p className="text-danger fw-semibold mb-2 uppercase tracking-wider">Thông tin sản phẩm</p>
-                                    <p className="text-white fw-medium mb-1">{req.productName}</p>
-                                    <p className="mb-1">Giá bán: <span className="text-white display-font">{req.price.toLocaleString('vi-VN')} ₫</span></p>
-                                    <p className="mb-0">Đăng ký tư vấn bởi: <span className="text-white fw-medium">{req.customerName} - {req.phone}</span></p>
-                                  </div>
-
-                                  <div className="col-12 col-sm-6" style={{ borderLeft: '1px solid rgba(255,255,255,0.03)' }}>
-                                    <p className="text-danger fw-semibold mb-2 uppercase tracking-wider">Thông tin gói tài chính</p>
-                                    <p className="mb-1">Chương trình vay: <span className="text-white">{req.packageName}</span></p>
-                                    <p className="mb-1">Ngân hàng liên kết: <span className="text-white fw-medium">{req.bankName}</span></p>
-                                    <p className="mb-1">Kỳ hạn chọn vay: <span className="text-white">{req.loanTerm} tháng</span></p>
-                                    <p className="mb-0 text-white">Số tiền trả hàng tháng: <span className="text-danger fw-bold display-font fs-7">{req.monthlyEstimate.toLocaleString('vi-VN', { maximumFractionDigits: 0 })} ₫</span></p>
-                                  </div>
-                                </div>
-
-                                <div className="mt-3 p-2 bg-dark bg-opacity-40 rounded fs-8 text-secondary d-flex align-items-center gap-2">
-                                  <Info size={14} className="text-danger" />
-                                  <span>Thời gian đề xuất liên hệ: <strong className="text-white">{req.preferredContactTime === 'morning' ? 'Buổi sáng (8h-12h)' : req.preferredContactTime === 'afternoon' ? 'Buổi chiều (13h30-17h30)' : 'Buổi tối (18h-21h)'}</strong>.</span>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </motion.div>
-                    )}
+                    {/* Tab 2: Orders history */}
                   </AnimatePresence>
                 </div>
               </div>
@@ -964,17 +902,17 @@ const Login = ({ setCurrentPage }) => {
                 )}
 
                 <div>
-                  <label className="form-label text-secondary fs-7 mb-1">Địa chỉ Email hoặc Username</label>
+                  <label className="form-label text-secondary fs-7 mb-1">Địa chỉ Email</label>
                   <div className="position-relative">
                     <Mail size={16} className="position-absolute top-50 start-0 translate-middle-y ms-3 text-secondary" />
                     <input
-                      type="text"
+                      type="email"
                       required
                       name="email"
                       value={formData.email}
                       onChange={handleInputChange}
                       className={`form-control tech-input ps-5 ${fieldErrors.email ? 'is-invalid border-danger' : ''}`}
-                      placeholder="email@vidu.com hoặc username"
+                      placeholder="email@vidu.com"
                     />
                   </div>
                   {fieldErrors.email && <span className="text-danger fs-8 mt-1 d-block">{fieldErrors.email}</span>}
@@ -997,18 +935,16 @@ const Login = ({ setCurrentPage }) => {
                   {fieldErrors.password && <span className="text-danger fs-8 mt-1 d-block">{fieldErrors.password}</span>}
                 </div>
 
-                {isLoginMode && (
-                  <div>
-                    <label className="form-label text-secondary fs-7 mb-1 text-center d-block">Xác minh bảo mật (Cloud CAPTCHA)</label>
-                    <TurnstileWidget
-                      theme="light"
-                      onVerify={(token) => setTurnstileToken(token)}
-                      onExpire={() => setTurnstileToken('')}
-                      onError={() => setTurnstileToken('')}
-                      resetTrigger={turnstileResetTrigger}
-                    />
-                  </div>
-                )}
+                <div>
+                  <label className="form-label text-secondary fs-7 mb-1 text-center d-block">Xác minh bảo mật (Cloud CAPTCHA)</label>
+                  <TurnstileWidget
+                    theme="light"
+                    onVerify={(token) => setTurnstileToken(token)}
+                    onExpire={() => setTurnstileToken('')}
+                    onError={() => setTurnstileToken('')}
+                    resetTrigger={turnstileResetTrigger}
+                  />
+                </div>
 
                 <button
                   type="submit"

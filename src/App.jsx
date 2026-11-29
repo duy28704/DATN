@@ -1,7 +1,7 @@
 import { useState, useEffect, useContext } from 'react'
 import { CartProvider } from './context/CartContext'
 import { AuthContext, AuthProvider } from './context/AuthContext'
-import { ProductProvider } from './context/ProductContext'
+import { ProductProvider, ProductContext } from './context/ProductContext'
 import { ToastProvider, useToast } from './context/ToastContext'
 import ToastContainer from './components/ToastContainer'
 import Header from './components/Header'
@@ -9,12 +9,13 @@ import Footer from './components/Footer'
 import CartDrawer from './components/CartDrawer'
 import Home from './pages/Home'
 import Shop from './pages/Shop'
-import Installments from './pages/Installments'
 import ProductDetail from './pages/ProductDetail'
 import Compare from './pages/Compare'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import ManageProducts from './pages/ManageProducts'
+import ManageOrders from './pages/ManageOrders'
+import ManageCategories from './pages/ManageCategories'
 import ManageUsers from './pages/ManageUsers'
 import ManageTrash from './pages/ManageTrash'
 import Profile from './pages/Profile'
@@ -26,10 +27,6 @@ import Sidebar from './components/Sidebar'
 import Footerdashboard from './components/Footerdashboard'
 import { motion, AnimatePresence } from 'framer-motion'
 import CompareBar from './components/CompareBar'
-import EmailCampaignsManager from './pages/EmailCampaignsManager'
-import EmailTemplatesManager from './pages/EmailTemplatesManager'
-import EmailLogsViewer from './pages/EmailLogsViewer'
-import EmailAnalyticsDashboard from './pages/EmailAnalyticsDashboard'
 
 function AppContent() {
   const [currentPage, setCurrentPageState] = useState('home')
@@ -37,6 +34,7 @@ function AppContent() {
   const [cartOpen, setCartOpen] = useState(false)
   const [cartDrawerStep, setCartDrawerStep] = useState('cart')
   const { user } = useContext(AuthContext)
+  const { refreshProducts } = useContext(ProductContext)
   const { showToast } = useToast()
 
   // Listen to VNPAY return URL callbacks in the hash
@@ -70,6 +68,9 @@ function AppContent() {
         }
         
         // Clean up hash parameters to avoid showing toast repeatedly on refresh
+        if (refreshProducts) {
+          refreshProducts()
+        }
         window.location.hash = hash.split('?')[0]
       }
     }
@@ -152,8 +153,6 @@ function AppContent() {
         setCurrentPageState(hash)
       } else if (hash.startsWith('compare')) {
         setCurrentPageState(hash)
-      } else if (hash.startsWith('installments')) {
-        setCurrentPageState('installments')
       } else if (hash === 'login') {
         setCurrentPageState('login')
       } else if (hash.startsWith('dashboard')) {
@@ -178,9 +177,6 @@ function AppContent() {
     if (currentPage.startsWith('product/')) {
       return <ProductDetail key={selectedProductId} productId={selectedProductId} setCurrentPage={setCurrentPage} onSelectProduct={setSelectedProductId} onBuyNow={() => handleOpenCart('checkout')} />
     }
-    if (currentPage === 'installments') {
-      return <Installments setCurrentPage={setCurrentPage} />
-    }
     if (currentPage.startsWith('compare')) {
       return <Compare setCurrentPage={setCurrentPage} />
     }
@@ -193,6 +189,12 @@ function AppContent() {
   const renderDashboardContent = () => {
     if (currentPage === 'dashboard/products') {
       return <ManageProducts />
+    }
+    if (currentPage === 'dashboard/categories') {
+      return <ManageCategories />
+    }
+    if (currentPage === 'dashboard/orders') {
+      return <ManageOrders />
     }
     if (currentPage === 'dashboard/trash') {
       return <ManageTrash />
@@ -211,18 +213,6 @@ function AppContent() {
     }
     if (currentPage === 'dashboard/stats') {
       return <ManageStats />
-    }
-    if (currentPage === 'dashboard/email-campaigns') {
-      return <EmailCampaignsManager />
-    }
-    if (currentPage === 'dashboard/email-templates') {
-      return <EmailTemplatesManager />
-    }
-    if (currentPage === 'dashboard/email-logs') {
-      return <EmailLogsViewer />
-    }
-    if (currentPage === 'dashboard/email-analytics') {
-      return <EmailAnalyticsDashboard />
     }
     return <Dashboard currentPage={currentPage} />
   }

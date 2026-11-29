@@ -91,8 +91,6 @@ export default function NotificationBell({ onNavigate }) {
     switch (type) {
       case 'ORDER':
         return <ShoppingBag size={16} className="text-danger" />
-      case 'INSTALLMENT':
-        return <CreditCard size={16} className="text-success" />
       case 'INVENTORY':
         return <Package size={16} className="text-warning" />
       case 'PROMOTION':

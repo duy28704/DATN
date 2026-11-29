@@ -20,7 +20,7 @@ export const CartProvider = ({ children }) => {
     cartItemsRef.current = cartItems
   }, [cartItems])
 
-  // Load user-specific cart from API when user logs in
+  // Load user-specific cart from API when user logs in, or guest cart from localStorage
   useEffect(() => {
     let active = true
     if (user && user.email) {
@@ -44,18 +44,17 @@ export const CartProvider = ({ children }) => {
     }
   }, [user])
 
-  // Add item to cart with login check
+  // Add item to cart (requires logged-in user)
   const addToCart = useCallback((product, quantity = 1, configuration = 'Standard') => {
-    if (!user) {
+    if (!user || !user.email) {
       if (toastCtx?.showToast) {
         toastCtx.showToast({
           type: 'error',
           title: 'Yêu cầu đăng nhập',
-          message: 'Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng!',
-          duration: 3500
+          message: 'Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng!'
         })
       }
-      return
+      return false
     }
 
     // Check stock before updating state or calling API
@@ -75,7 +74,7 @@ export const CartProvider = ({ children }) => {
           message: `Sản phẩm này chỉ còn tối đa ${stock} cái trong kho!`
         })
       }
-      return;
+      return false;
     }
 
     // Fast state update
@@ -93,11 +92,13 @@ export const CartProvider = ({ children }) => {
       }
     })
 
-    // Async sync in background
-    apiService.cart.add(product.id, quantity, configuration)
-      .catch(err => {
-        console.error('[CartContext] Error adding item to database', err)
-      })
+    // Async sync in background (only when logged in)
+    if (user && user.email) {
+      apiService.cart.add(product.id, quantity, configuration)
+        .catch(err => {
+          console.error('[CartContext] Error adding item to database', err)
+        })
+    }
 
     // Show Toast notification
     if (toastCtx?.showToast) {
@@ -109,6 +110,7 @@ export const CartProvider = ({ children }) => {
         duration: 3500
       })
     }
+    return true
   }, [toastCtx, user])
 
   const removeFromCart = useCallback((productId, configuration) => {
@@ -120,11 +122,13 @@ export const CartProvider = ({ children }) => {
     )
 
     // Async sync in background
-    apiService.cart.remove(productId, configuration)
-      .catch(err => {
-        console.error('[CartContext] Error removing item from database', err)
-      })
-  }, [])
+    if (user && user.email) {
+      apiService.cart.remove(productId, configuration)
+        .catch(err => {
+          console.error('[CartContext] Error removing item from database', err)
+        })
+    }
+  }, [user])
 
   const updateQuantity = useCallback((productId, configuration, amount) => {
     const currentItems = cartItemsRef.current
@@ -162,25 +166,68 @@ export const CartProvider = ({ children }) => {
     })
 
     // 2. Async sync in background (outside the React render phase!)
-    if (newQty <= 0) {
-      apiService.cart.remove(productId, configuration)
-        .catch(err => console.error('[CartContext] Error removing quantity', err))
-    } else {
-      apiService.cart.updateQuantity(productId, configuration, newQty)
-        .catch(err => console.error('[CartContext] Error updating quantity', err))
+    if (user && user.email) {
+      if (newQty <= 0) {
+        apiService.cart.remove(productId, configuration)
+          .catch(err => console.error('[CartContext] Error removing quantity', err))
+      } else {
+        apiService.cart.updateQuantity(productId, configuration, newQty)
+          .catch(err => console.error('[CartContext] Error updating quantity', err))
+      }
     }
-  }, [products, toastCtx])
+  }, [products, toastCtx, user])
+
+  const setItemQuantity = useCallback((productId, configuration, rawQuantity) => {
+    const currentItems = cartItemsRef.current
+    const item = currentItems.find(i => String(i.id) === String(productId) && i.configuration === configuration)
+    if (!item) return
+
+    const parsed = parseInt(rawQuantity, 10)
+    let targetQty = Number.isNaN(parsed) || parsed < 1 ? 1 : parsed
+
+    const catalogProd = products.find(p => String(p.id) === String(productId))
+    const stock = catalogProd ? (catalogProd.stockQuantity != null ? catalogProd.stockQuantity : 50) : 50
+    if (targetQty > stock) {
+      if (toastCtx?.showToast) {
+        toastCtx.showToast({
+          type: 'error',
+          title: 'Vượt quá tồn kho',
+          message: `Sản phẩm này chỉ còn tối đa ${stock} cái trong kho!`
+        })
+      }
+      targetQty = Math.max(1, stock)
+    }
+
+    if (targetQty === item.quantity) return
+
+    setCartItems((prevItems) =>
+      prevItems.map((i) =>
+        String(i.id) === String(productId) && i.configuration === configuration
+          ? { ...i, quantity: targetQty }
+          : i
+      )
+    )
+
+    if (user && user.email) {
+      apiService.cart.updateQuantity(productId, configuration, targetQty)
+        .catch(err => console.error('[CartContext] Error setting quantity', err))
+    }
+  }, [products, toastCtx, user])
 
   const clearCart = useCallback(() => {
     // Fast state update
     setCartItems([])
 
     // Async sync in background
-    apiService.cart.clear()
-      .catch(err => {
-        console.error('[CartContext] Error clearing database cart', err)
-      })
-  }, [])
+    if (user && user.email) {
+      apiService.cart.clear()
+        .catch(err => {
+          console.error('[CartContext] Error clearing database cart', err)
+        })
+    } else {
+      localStorage.removeItem('nexus_guest_cart')
+    }
+  }, [user])
 
   // Resolve cart item details and prices dynamically against catalog products
   const resolvedCartItems = useMemo(() => {
@@ -223,6 +270,7 @@ export const CartProvider = ({ children }) => {
         addToCart,
         removeFromCart,
         updateQuantity,
+        setItemQuantity,
         clearCart,
         cartCount,
         cartSubtotal,

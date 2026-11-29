@@ -4,16 +4,6 @@ import { Star, ShoppingCart, Eye, GitCompare } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { ProductContext, formatDisplayPrice } from '../context/ProductContext'
 
-const categoryNames = {
-  gaming: 'Laptop Gaming',
-  vanphong: 'Laptop Văn phòng',
-  doha: 'Laptop Đồ họa',
-  wearables: 'Thiết bị Đeo',
-  audio: 'Âm thanh',
-  computing: 'Máy tính',
-  input: 'Thiết bị ngoại vi'
-}
-
 const ProductCard = ({ product, onSelectProduct, setCurrentPage }) => {
   const { addToCart } = useContext(CartContext)
   const { compareItems, toggleCompare } = useContext(ProductContext)
@@ -62,30 +52,13 @@ const ProductCard = ({ product, onSelectProduct, setCurrentPage }) => {
       <div className="p-3 d-flex flex-column flex-grow-1 text-start">
         {/* Category */}
         <span className="text-uppercase fw-bold mb-1" style={{ fontSize: '0.7rem', letterSpacing: '0.05em', color: 'var(--accent-red)' }}>
-          {categoryNames[product.category] || product.category}
+          {product.category}
         </span>
 
         {/* Title */}
         <h3 className="fs-6 text-dark text-truncate-2 mb-2" style={{ fontWeight: '600', height: '42px', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', lineHeight: '1.3' }}>
           {product.name}
         </h3>
-
-        {/* Rating */}
-        <div className="d-flex align-items-center gap-1 mb-3">
-          <div className="d-flex text-warning">
-            {[...Array(5)].map((_, i) => (
-              <Star
-                key={i}
-                size={12}
-                fill={i < Math.floor(product.rating) ? 'currentColor' : 'none'}
-                className={i < Math.floor(product.rating) ? 'text-warning' : 'text-secondary'}
-              />
-            ))}
-          </div>
-          <span className="text-secondary" style={{ fontSize: '0.75rem' }}>
-            ({product.reviewCount || 0})
-          </span>
-        </div>
 
         {/* Price and Action Buttons */}
         <div className="mt-auto d-flex align-items-center justify-content-between pt-2" style={{ borderTop: '1px solid #f1f5f9' }}>

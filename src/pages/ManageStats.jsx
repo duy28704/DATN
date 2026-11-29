@@ -2,11 +2,14 @@ import { useState, useEffect } from 'react'
 import { apiService } from '../services/api'
 import Chart from 'react-apexcharts'
 import { useToast } from '../context/ToastContext'
-import { DollarSign, ShoppingBag, Users, Laptop, Loader2 } from 'lucide-react'
+import { DollarSign, ShoppingBag, Users, Laptop, Loader2, Download, Printer } from 'lucide-react'
 
 function ManageStats() {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [startDate, setStartDate] = useState('')
+  const [endDate, setEndDate] = useState('')
+  const [exporting, setExporting] = useState(false)
 
   // States for dynamic resolution toggling
   const [revenuePeriod, setRevenuePeriod] = useState('all')
@@ -20,10 +23,10 @@ function ManageStats() {
 
   const { showToast } = useToast()
 
-  const fetchStats = async () => {
+  const fetchStats = async (sDate = startDate, eDate = endDate) => {
     try {
       setLoading(true)
-      const statsData = await apiService.orders.getDashboardStats('all')
+      const statsData = await apiService.orders.getDashboardStats('all', sDate, eDate)
       setData(statsData)
     } catch (err) {
       console.error(err)
@@ -34,6 +37,26 @@ function ManageStats() {
       })
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handleExportExcel = async () => {
+    try {
+      setExporting(true)
+      const blob = await apiService.orders.exportDashboardStats(startDate, endDate)
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `nexus-stats-report${startDate || endDate ? `-${startDate || 'start'}_${endDate || 'now'}` : ''}.xlsx`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      window.URL.revokeObjectURL(url)
+      showToast({ type: 'success', title: 'Xuất Excel thành công', message: 'Báo cáo thống kê đã được tải về.' })
+    } catch (err) {
+      showToast({ type: 'error', title: 'Lỗi xuất Excel', message: err.message })
+    } finally {
+      setExporting(false)
     }
   }
 
@@ -338,14 +361,52 @@ function ManageStats() {
   return (
     <main id="main" className="main">
       {/* Page Title */}
-      <div className="pagetitle text-start mb-4">
-        <h1>Báo Cáo Thống Kê</h1>
-        <nav>
-          <ol className="breadcrumb mb-0">
-            <li className="breadcrumb-item"><a href="#dashboard">Home</a></li>
-            <li className="breadcrumb-item active">Statistics</li>
-          </ol>
-        </nav>
+      <div className="pagetitle text-start mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+          <h1>Báo Cáo Thống Kê</h1>
+          <nav>
+            <ol className="breadcrumb mb-0">
+              <li className="breadcrumb-item"><a href="#dashboard">Home</a></li>
+              <li className="breadcrumb-item active">Statistics</li>
+            </ol>
+          </nav>
+        </div>
+        <div className="d-flex flex-wrap align-items-center gap-2">
+          <input
+            type="date"
+            className="form-control form-control-sm"
+            style={{ width: 'auto' }}
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+            title="Từ ngày"
+          />
+          <span className="text-secondary small">đến</span>
+          <input
+            type="date"
+            className="form-control form-control-sm"
+            style={{ width: 'auto' }}
+            value={endDate}
+            onChange={(e) => setEndDate(e.target.value)}
+            title="Đến ngày"
+          />
+          <button className="btn btn-sm btn-primary" onClick={() => fetchStats(startDate, endDate)}>
+            Lọc
+          </button>
+          {(startDate || endDate) && (
+            <button
+              className="btn btn-sm btn-outline-secondary"
+              onClick={() => { setStartDate(''); setEndDate(''); fetchStats('', '') }}
+            >
+              Đặt lại
+            </button>
+          )}
+          <button className="btn btn-sm btn-success d-flex align-items-center gap-1" onClick={handleExportExcel} disabled={exporting}>
+            <Download size={14} /> {exporting ? 'Đang xuất...' : 'Xuất Excel'}
+          </button>
+          <button className="btn btn-sm btn-outline-danger d-flex align-items-center gap-1" onClick={() => window.print()}>
+            <Printer size={14} /> In / PDF
+          </button>
+        </div>
       </div>
 
       <section className="section dashboard">

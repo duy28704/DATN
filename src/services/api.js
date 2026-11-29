@@ -109,19 +109,19 @@ const getAuthHeaders = () => {
 
 export const apiService = {
   auth: {
-    login: async (email, password, captchaId, captchaAnswer, turnstileToken) => {
+    login: async (email, password, turnstileToken) => {
       console.log(`[API] calling ${BASE_URL}/api/v1/auth/login for ${email}`);
 
       if (!email) throw new Error('Email hoặc Tên đăng nhập không được để trống.');
       if (!password) throw new Error('Mật khẩu không được để trống.');
-      if (!turnstileToken && !captchaAnswer) throw new Error('Vui lòng hoàn tất xác minh bảo mật (CAPTCHA).');
+      if (!turnstileToken) throw new Error('Vui lòng hoàn tất xác minh bảo mật (CAPTCHA).');
 
       const response = await fetch(`${BASE_URL}/api/v1/auth/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ email, password, captchaId, captchaAnswer, turnstileToken })
+        body: JSON.stringify({ email, password, turnstileToken })
       });
 
       const resJson = await response.json();
@@ -129,15 +129,6 @@ export const apiService = {
         throw new Error(resJson.message || 'Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.');
       }
 
-      return resJson.data;
-    },
-
-    getCaptcha: async () => {
-      const response = await fetch(`${BASE_URL}/api/v1/auth/captcha`);
-      const resJson = await response.json();
-      if (!response.ok) {
-        throw new Error(resJson.message || 'Không thể lấy mã CAPTCHA.');
-      }
       return resJson.data;
     },
 
@@ -163,7 +154,7 @@ export const apiService = {
       return resJson;
     },
 
-    register: async (name, email, password) => {
+    register: async (name, email, password, phone = '', turnstileToken = '', otp = '') => {
       console.log(`[API] calling ${BASE_URL}/api/v1/auth/register for ${email}`);
 
       // Detail fields validation
@@ -176,12 +167,16 @@ export const apiService = {
       const pwdErr = validators.password(password);
       if (pwdErr) throw new Error(pwdErr);
 
+      if (!otp && !turnstileToken) {
+        throw new Error('Vui lòng hoàn tất xác minh bảo mật (CAPTCHA).');
+      }
+
       const response = await fetch(`${BASE_URL}/api/v1/auth/register`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ name, email, password })
+        body: JSON.stringify({ name, email, password, phone, turnstileToken, otp })
       });
 
       const resJson = await response.json();
@@ -396,6 +391,31 @@ export const apiService = {
       }
       return resJson.data;
     },
+    getOrders: async (userId) => {
+      console.log(`[API] calling GET ${BASE_URL}/api/v1/users/${userId}/orders`);
+      const response = await fetch(`${BASE_URL}/api/v1/users/${userId}/orders`, {
+        method: 'GET',
+        headers: getAuthHeaders()
+      });
+      const resJson = await response.json();
+      if (!response.ok) {
+        throw new Error(resJson.message || 'Lỗi khi lấy đơn hàng của khách hàng');
+      }
+      return resJson.data;
+    },
+    updateLockStatus: async (userId, enabled) => {
+      console.log(`[API] calling PUT ${BASE_URL}/api/v1/users/${userId}/lock-status`);
+      const response = await fetch(`${BASE_URL}/api/v1/users/${userId}/lock-status`, {
+        method: 'PUT',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ enabled })
+      });
+      const resJson = await response.json();
+      if (!response.ok) {
+        throw new Error(resJson.message || 'Lỗi khi cập nhật trạng thái khóa tài khoản');
+      }
+      return resJson.data;
+    },
     create: async (userData) => {
       console.log(`[API] calling POST ${BASE_URL}/api/v1/users`);
       const response = await fetch(`${BASE_URL}/api/v1/users`, {
@@ -476,12 +496,8 @@ export const apiService = {
         customerName: orderData.customerName,
         phone: orderData.phone,
         address: orderData.address,
+        note: orderData.note || '',
         paymentMethod: orderData.paymentMethod,
-        paymentCardInfo: orderData.paymentMethod === 'visa'
-          ? `•••• •••• •••• ${orderData.cardDetails.number.replace(/\s+/g, '').slice(-4)}`
-          : null,
-        subtotal: orderData.subtotal,
-        shipping: orderData.shipping,
         total: orderData.total,
         itemsJson: JSON.stringify(orderData.items)
       };
@@ -519,9 +535,54 @@ export const apiService = {
         items: order.itemsJson ? JSON.parse(order.itemsJson) : []
       }));
     },
-    getDashboardStats: async () => {
-      console.log(`[API] calling GET ${BASE_URL}/api/v1/orders/dashboard-stats`);
-      const response = await fetch(`${BASE_URL}/api/v1/orders/dashboard-stats`, {
+    getAll: async () => {
+      const response = await fetch(`${BASE_URL}/api/v1/orders`, {
+        method: 'GET',
+        headers: getAuthHeaders()
+      });
+      const resJson = await response.json();
+      if (!response.ok) {
+        throw new Error(resJson.message || 'Lỗi khi lấy danh sách đơn hàng.');
+      }
+      const orders = resJson.data || [];
+      return orders.map(order => ({
+        ...order,
+        items: order.itemsJson ? JSON.parse(order.itemsJson) : []
+      }));
+    },
+
+    updateStatus: async (id, status) => {
+      const response = await fetch(`${BASE_URL}/api/v1/orders/${encodeURIComponent(id)}/status`, {
+        method: 'PUT',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ status })
+      });
+      const resJson = await response.json();
+      if (!response.ok) {
+        throw new Error(resJson.message || 'Lỗi khi cập nhật trạng thái đơn hàng.');
+      }
+      return resJson.data;
+    },
+
+    cancel: async (id, reason = '') => {
+      const response = await fetch(`${BASE_URL}/api/v1/orders/${encodeURIComponent(id)}/cancel`, {
+        method: 'PUT',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ reason })
+      });
+      const resJson = await response.json();
+      if (!response.ok) {
+        throw new Error(resJson.message || 'Lỗi khi hủy đơn hàng.');
+      }
+      return resJson.data;
+    },
+
+    getDashboardStats: async (_period, startDate = '', endDate = '') => {
+      const params = new URLSearchParams();
+      if (startDate) params.append('startDate', startDate);
+      if (endDate) params.append('endDate', endDate);
+      const qs = params.toString() ? `?${params.toString()}` : '';
+      const response = await fetch(`${BASE_URL}/api/v1/orders/dashboard-stats${qs}`, {
         method: 'GET',
         headers: getAuthHeaders()
       });
@@ -530,75 +591,96 @@ export const apiService = {
         throw new Error(resJson.message || 'Lỗi khi lấy thống kê doanh thu.');
       }
       return resJson.data;
+    },
+
+    exportDashboardStats: async (startDate = '', endDate = '') => {
+      const params = new URLSearchParams();
+      if (startDate) params.append('startDate', startDate);
+      if (endDate) params.append('endDate', endDate);
+      const qs = params.toString() ? `?${params.toString()}` : '';
+      const headers = getAuthHeaders();
+      delete headers['Content-Type'];
+      const response = await fetch(`${BASE_URL}/api/v1/orders/dashboard-stats/export${qs}`, {
+        method: 'GET',
+        headers
+      });
+      if (!response.ok) {
+        throw new Error('Không thể xuất báo cáo Excel.');
+      }
+      return await response.blob();
     }
   },
 
-  // --- INSTALLMENTS API (VINFAST STYLE) ---
-  installments: {
-    submitRequest: async (requestData) => {
-      console.log(`[API] calling ${BASE_URL}/api/v1/installments/submit-request`, requestData);
-
-      // Validate consultation fields
-      const nameErr = validators.name(requestData.customerName);
-      if (nameErr) throw new Error(`Họ tên đăng ký: ${nameErr}`);
-
-      const phoneErr = validators.phone(requestData.phone);
-      if (phoneErr) throw new Error(`Số điện thoại: ${phoneErr}`);
-
-      const emailErr = validators.email(requestData.email);
-      if (emailErr) throw new Error(`Email: ${emailErr}`);
-
-      if (requestData.downPaymentPct < 20 || requestData.downPaymentPct > 80) {
-        throw new Error('Số tiền trả trước phải nằm trong khoảng từ 20% đến 80% giá trị sản phẩm.');
-      }
-
-      const validTerms = [6, 12, 18, 24, 36];
-      if (!validTerms.includes(requestData.loanTerm)) {
-        throw new Error('Kỳ hạn vay trả góp không được hỗ trợ.');
-      }
-
-      const preparedRequest = {
-        email: requestData.email,
-        customerName: requestData.customerName,
-        phone: requestData.phone,
-        productId: String(requestData.productId),
-        productName: requestData.productName,
-        productPrice: parseFloat(requestData.price) || 0,
-        productImage: requestData.productImage,
-        downPaymentPct: requestData.downPaymentPct,
-        downPaymentAmount: (requestData.downPaymentPct / 100) * (parseFloat(requestData.price) || 0),
-        loanAmount: (1 - requestData.downPaymentPct / 100) * (parseFloat(requestData.price) || 0),
-        loanTerm: requestData.loanTerm,
-        monthlyPayment: requestData.monthlyEstimate,
-        status: 'Chờ duyệt'
-      };
-
-      const response = await fetch(`${BASE_URL}/api/v1/installments/submit-request`, {
-        method: 'POST',
-        headers: getAuthHeaders(),
-        body: JSON.stringify(preparedRequest)
+  // --- CATEGORIES & BRANDS API ---
+  categories: {
+    getSummary: async () => {
+      const response = await fetch(`${BASE_URL}/api/v1/categories/summary`, {
+        headers: getAuthHeaders()
       });
-
       const resJson = await response.json();
       if (!response.ok) {
-        throw new Error(resJson.message || 'Đăng ký trả góp thất bại.');
+        throw new Error(resJson.message || 'Lỗi khi tải danh mục và thương hiệu.');
       }
       return resJson.data;
     },
-
-    getRequests: async (email) => {
-      console.log(`[API] calling ${BASE_URL}/api/v1/installments/requests for ${email}`);
-
-      const response = await fetch(`${BASE_URL}/api/v1/installments/requests?email=${encodeURIComponent(email)}`, {
-        method: 'GET',
-        headers: getAuthHeaders()
+    create: async (type, name, description = '') => {
+      const response = await fetch(`${BASE_URL}/api/v1/categories`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ type, name, description })
       });
-
       const resJson = await response.json();
       if (!response.ok) {
-        throw new Error(resJson.message || 'Lỗi khi lấy danh sách trả góp.');
+        throw new Error(resJson.message || 'Lỗi khi thêm mới.');
       }
-      return resJson.data;
+      return resJson;
+    },
+    update: async (id, type, name, description = '') => {
+      const response = await fetch(`${BASE_URL}/api/v1/categories/${id}`, {
+        method: 'PUT',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ type, name, description })
+      });
+      const resJson = await response.json();
+      if (!response.ok) {
+        throw new Error(resJson.message || 'Lỗi khi cập nhật.');
+      }
+      return resJson;
+    },
+    remove: async (id, type) => {
+      const response = await fetch(`${BASE_URL}/api/v1/categories/${id}?type=${encodeURIComponent(type)}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders()
+      });
+      const resJson = await response.json();
+      if (!response.ok) {
+        throw new Error(resJson.message || 'Lỗi khi xóa.');
+      }
+      return resJson;
+    },
+    rename: async (type, oldName, newName) => {
+      const response = await fetch(`${BASE_URL}/api/v1/categories/rename`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ type, oldName, newName })
+      });
+      const resJson = await response.json();
+      if (!response.ok) {
+        throw new Error(resJson.message || 'Lỗi khi đổi tên phân loại.');
+      }
+      return resJson;
+    },
+    reassign: async (type, fromName, toName) => {
+      const response = await fetch(`${BASE_URL}/api/v1/categories/reassign`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ type, fromName, toName })
+      });
+      const resJson = await response.json();
+      if (!response.ok) {
+        throw new Error(resJson.message || 'Lỗi khi chuyển phân loại sản phẩm.');
+      }
+      return resJson;
     }
   },
 
@@ -789,64 +871,6 @@ export const apiService = {
       const resJson = await response.json();
       if (!response.ok) throw new Error(resJson.message || 'Lỗi khi xóa thông báo');
       return resJson;
-    }
-  },
-
-  // --- ADMIN EMAIL MANAGEMENT API ---
-  adminEmails: {
-    getTemplates: async () => {
-      const response = await fetch(`${BASE_URL}/api/v1/admin/emails/templates`, { headers: getAuthHeaders() });
-      const resJson = await response.json();
-      if (!response.ok) throw new Error(resJson.message || 'Lỗi khi lấy mẫu email');
-      return resJson.data;
-    },
-    saveTemplate: async (templateData) => {
-      const response = await fetch(`${BASE_URL}/api/v1/admin/emails/templates`, {
-        method: 'POST',
-        headers: getAuthHeaders(),
-        body: JSON.stringify(templateData)
-      });
-      const resJson = await response.json();
-      if (!response.ok) throw new Error(resJson.message || 'Lỗi khi lưu mẫu email');
-      return resJson.data;
-    },
-    getLogs: async ({ query = '', page = 0, size = 20 } = {}) => {
-      const url = `${BASE_URL}/api/v1/admin/emails/logs?query=${encodeURIComponent(query)}&page=${page}&size=${size}`;
-      const response = await fetch(url, { headers: getAuthHeaders() });
-      const resJson = await response.json();
-      if (!response.ok) throw new Error(resJson.message || 'Lỗi khi lấy nhật ký email');
-      return resJson.data;
-    },
-    resend: async (id) => {
-      const response = await fetch(`${BASE_URL}/api/v1/admin/emails/logs/${id}/resend`, {
-        method: 'POST',
-        headers: getAuthHeaders()
-      });
-      const resJson = await response.json();
-      if (!response.ok) throw new Error(resJson.message || 'Lỗi khi gửi lại email');
-      return resJson;
-    },
-    getCampaigns: async ({ page = 0, size = 20 } = {}) => {
-      const response = await fetch(`${BASE_URL}/api/v1/admin/emails/campaigns?page=${page}&size=${size}`, { headers: getAuthHeaders() });
-      const resJson = await response.json();
-      if (!response.ok) throw new Error(resJson.message || 'Lỗi khi lấy danh sách chiến dịch');
-      return resJson.data;
-    },
-    createCampaign: async (campaignData) => {
-      const response = await fetch(`${BASE_URL}/api/v1/admin/emails/campaigns`, {
-        method: 'POST',
-        headers: getAuthHeaders(),
-        body: JSON.stringify(campaignData)
-      });
-      const resJson = await response.json();
-      if (!response.ok) throw new Error(resJson.message || 'Lỗi khi tạo chiến dịch email');
-      return resJson.data;
-    },
-    getAnalytics: async () => {
-      const response = await fetch(`${BASE_URL}/api/v1/admin/emails/analytics`, { headers: getAuthHeaders() });
-      const resJson = await response.json();
-      if (!response.ok) throw new Error(resJson.message || 'Lỗi khi lấy thống kê email');
-      return resJson.data;
     }
   }
 };

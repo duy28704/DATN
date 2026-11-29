@@ -98,15 +98,6 @@ const Header = ({ currentPage, setCurrentPage, onCartOpen }) => {
           >
             Sản Phẩm
           </a>
-          {/* Installments link */}
-          <a
-            href="#installments"
-            className={`fw-medium text-uppercase text-decoration-none fs-7 ${currentPage === 'installments' ? 'text-white' : 'text-secondary'}`}
-            style={{ fontSize: '0.85rem', letterSpacing: '0.05em', borderBottom: currentPage === 'installments' ? '2px solid var(--accent-red)' : '2px solid transparent', paddingBottom: '4px' }}
-            onClick={(e) => { e.preventDefault(); handleNav('installments'); }}
-          >
-            Trả góp
-          </a>
           {/* Compare link */}
           <a
             href="#compare"
@@ -134,7 +125,7 @@ const Header = ({ currentPage, setCurrentPage, onCartOpen }) => {
               {searchOpen && (
                 <motion.form
                   initial={{ width: 0, opacity: 0 }}
-                  animate={{ width: 200, opacity: 1 }}
+                  animate={{ width: 320, opacity: 1 }}
                   exit={{ width: 0, opacity: 0 }}
                   onSubmit={handleSearchSubmit}
                   className="position-absolute end-100 me-2"
@@ -145,7 +136,7 @@ const Header = ({ currentPage, setCurrentPage, onCartOpen }) => {
                     placeholder="Tìm sản phẩm..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    style={{ width: '100%', height: '36px', fontSize: '0.85rem' }}
+                    style={{ width: '100%', height: '38px', fontSize: '0.9rem' }}
                     autoFocus
                   />
                 </motion.form>
@@ -155,21 +146,21 @@ const Header = ({ currentPage, setCurrentPage, onCartOpen }) => {
             {/* Autocomplete Dropdown */}
             {searchOpen && showSuggestions && suggestions.length > 0 && (
               <div
-                className="position-absolute rounded shadow p-2 mt-2"
+                className="position-absolute rounded shadow-lg p-3 mt-2"
                 style={{
-                  top: '40px',
+                  top: '44px',
                   right: '100%',
                   marginRight: '8px',
-                  width: '320px',
+                  width: '560px',
+                  maxWidth: '92vw',
                   border: '1px solid var(--border-color)',
                   zIndex: 1100,
-                  maxHeight: '350px',
-                  overflowY: 'auto',
+                  overflowY: 'visible',
                   backgroundColor: 'var(--bg-secondary)',
-                  backdropFilter: 'blur(10px)'
+                  backdropFilter: 'blur(12px)'
                 }}
               >
-                <div className="text-secondary fs-9 uppercase mb-2 px-2 tracking-wider fw-bold" style={{ fontSize: '0.65rem' }}>Gợi ý sản phẩm</div>
+                <div className="text-secondary fs-8 text-uppercase mb-2 px-2 tracking-wider fw-bold" style={{ fontSize: '0.75rem' }}>Gợi ý sản phẩm</div>
                 {suggestions.map((p) => {
                   const firstImage = p.image || '/assets/nexus-keyboard.png';
                   const isOutOfStock = p.stockQuantity <= 0;
@@ -179,10 +170,10 @@ const Header = ({ currentPage, setCurrentPage, onCartOpen }) => {
                   return (
                     <div
                       key={p.id}
-                      className="d-flex align-items-center gap-2 p-2 rounded cursor-pointer transition-smooth"
+                      className="d-flex align-items-center gap-3 p-2 rounded cursor-pointer transition-smooth"
                       style={{
                         backgroundColor: isHovered ? 'rgba(15, 98, 254, 0.08)' : 'transparent',
-                        borderLeft: isHovered ? '2px solid var(--accent-red)' : '2px solid transparent'
+                        borderLeft: isHovered ? '3px solid var(--accent-red)' : '3px solid transparent'
                       }}
                       onMouseEnter={() => setHoveredId(p.id)}
                       onMouseLeave={() => setHoveredId(null)}
@@ -194,14 +185,14 @@ const Header = ({ currentPage, setCurrentPage, onCartOpen }) => {
                         setSearchQuery('');
                       }}
                     >
-                      <div className="p-1 bg-light rounded flex-shrink-0 border d-flex align-items-center justify-content-center" style={{ width: '40px', height: '40px' }}>
+                      <div className="p-1 bg-light rounded flex-shrink-0 border d-flex align-items-center justify-content-center" style={{ width: '52px', height: '52px' }}>
                         <img src={firstImage} alt={p.name} className="img-fluid" style={{ maxHeight: '100%', objectFit: 'contain' }} />
                       </div>
                       <div className="flex-grow-1 min-w-0 text-start">
-                        <h6 className="fs-8 text-dark mb-0 text-truncate fw-semibold" style={{ fontSize: '0.75rem' }}>{p.name}</h6>
-                        <span className="text-secondary fs-9" style={{ fontSize: '0.65rem' }}>{p.brand}</span>
+                        <h6 className="text-dark mb-1 fw-semibold" style={{ fontSize: '0.9rem', lineHeight: '1.3' }}>{p.name}</h6>
+                        <span className="text-secondary" style={{ fontSize: '0.75rem' }}>{p.brand}</span>
                       </div>
-                      <div className="fw-bold fs-8 flex-shrink-0 display-font" style={{ fontSize: '0.75rem', color: isOutOfStock ? '#dc3545' : 'var(--accent-red)' }}>{displayPriceStr}</div>
+                      <div className="fw-bold flex-shrink-0 display-font" style={{ fontSize: '0.9rem', color: isOutOfStock ? '#dc3545' : 'var(--accent-red)' }}>{displayPriceStr}</div>
                     </div>
                   );
                 })}
@@ -301,14 +292,6 @@ const Header = ({ currentPage, setCurrentPage, onCartOpen }) => {
               onClick={(e) => { e.preventDefault(); handleNav('shop'); }}
             >
               Sản Phẩm
-            </a>
-            {/* Installments link */}
-            <a
-              href="#installments"
-              className={`fs-5 fw-medium text-decoration-none ${currentPage === 'installments' ? 'text-white' : 'text-secondary'}`}
-              onClick={(e) => { e.preventDefault(); handleNav('installments'); }}
-            >
-              Trả góp
             </a>
             {/* Compare link */}
             <a

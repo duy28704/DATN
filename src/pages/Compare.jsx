@@ -40,10 +40,10 @@ const Compare = ({ setCurrentPage }) => {
     const val = product.specs[key] ?? '-';
     // Kiểm tra xem tất cả các sản phẩm đang so sánh có cùng giá trị cho thuộc tính này không
     const othersSame = selectedProducts.every(p => (p.specs[key] ?? '-') === val);
-    
+
     return (
-      <td 
-        style={{ 
+      <td
+        style={{
           fontSize: '0.875rem',
           backgroundColor: !othersSame ? 'rgba(15, 98, 254, 0.05)' : 'transparent',
           color: !othersSame ? 'var(--accent-red)' : 'var(--text-secondary)',
@@ -55,11 +55,11 @@ const Compare = ({ setCurrentPage }) => {
         <div className="d-flex align-items-center justify-content-between gap-2">
           <span>{val}</span>
           {!othersSame && selectedProducts.length > 1 && (
-            <span 
+            <span
               className="badge px-2 py-1 flex-shrink-0"
-              style={{ 
-                fontSize: '0.65rem', 
-                backgroundColor: 'var(--accent-red)', 
+              style={{
+                fontSize: '0.65rem',
+                backgroundColor: 'var(--accent-red)',
                 color: '#ffffff',
                 borderRadius: '4px',
                 fontWeight: '700'
@@ -92,8 +92,8 @@ const Compare = ({ setCurrentPage }) => {
           <div className="row g-4 justify-content-center mb-5">
             {[...Array(maxCompare)].map((_, idx) => (
               <div key={idx} className="col-12 col-md-5">
-                <div 
-                  className="glass-panel p-4 rounded-4 text-center d-flex flex-column align-items-center justify-content-center border" 
+                <div
+                  className="glass-panel p-4 rounded-4 text-center d-flex flex-column align-items-center justify-content-center border"
                   style={{ minHeight: '300px', backgroundColor: '#ffffff', borderColor: 'var(--border-color)' }}
                 >
                   {selectedProducts[idx] ? (
@@ -113,9 +113,9 @@ const Compare = ({ setCurrentPage }) => {
                         +
                       </div>
                       <h3 className="fs-6 fw-bold text-secondary mb-3">Chọn laptop so sánh</h3>
-                      <select 
-                        className="form-select bg-white text-dark border-secondary fs-7" 
-                        onChange={(e) => handleAddProductSelect(e.target.value)} 
+                      <select
+                        className="form-select bg-white text-dark border-secondary fs-7"
+                        onChange={(e) => handleAddProductSelect(e.target.value)}
                         defaultValue=""
                         style={{ height: '42px', borderRadius: '8px' }}
                       >
@@ -183,7 +183,7 @@ const Compare = ({ setCurrentPage }) => {
                         <div className="text-danger fw-bold fs-7 display-font mt-1">{formatDisplayPrice(p.price, p.displayPrice)}</div>
                       </div>
                     </div>
-                    <button 
+                    <button
                       className="btn btn-sm btn-link p-1 text-secondary hover-red border-0 position-absolute"
                       style={{ top: '10px', right: '10px', zIndex: 10 }}
                       onClick={() => handleRemoveProduct(p)}
@@ -203,9 +203,9 @@ const Compare = ({ setCurrentPage }) => {
                   const val = formatDisplayPrice(p.price, p.displayPrice);
                   const pricesSame = selectedProducts.every(item => item.price === p.price);
                   return (
-                    <td 
+                    <td
                       key={p.id}
-                      style={{ 
+                      style={{
                         fontSize: '0.875rem',
                         backgroundColor: !pricesSame ? 'rgba(15, 98, 254, 0.05)' : 'transparent',
                         color: 'var(--accent-red)',
@@ -233,9 +233,9 @@ const Compare = ({ setCurrentPage }) => {
                   const val = p.brand || 'NEXUS';
                   const brandsSame = selectedProducts.every(item => (item.brand || 'NEXUS') === val);
                   return (
-                    <td 
+                    <td
                       key={p.id}
-                      style={{ 
+                      style={{
                         fontSize: '0.875rem',
                         backgroundColor: !brandsSame ? 'rgba(15, 98, 254, 0.05)' : 'transparent',
                         color: !brandsSame ? 'var(--accent-red)' : 'var(--text-secondary)',
@@ -263,9 +263,9 @@ const Compare = ({ setCurrentPage }) => {
                 const othersSame = vals.every(v => v === vals[0]);
                 return (
                   <tr key={key}>
-                    <td 
-                      className="fw-semibold text-secondary" 
-                      style={{ 
+                    <td
+                      className="fw-semibold text-secondary"
+                      style={{
                         fontSize: '0.875rem',
                         color: !othersSame ? 'var(--text-primary)' : 'var(--text-secondary)',
                         backgroundColor: !othersSame ? '#f8fafc' : 'transparent'

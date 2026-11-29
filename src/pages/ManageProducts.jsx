@@ -4,7 +4,7 @@ import { Loader2, Plus, Edit, Trash2, ShieldAlert, Search, X, FileSpreadsheet, E
 import { useToast } from '../context/ToastContext';
 import { AuthContext } from '../context/AuthContext';
 import ReactPaginate from 'react-paginate';
-import { formatDisplayPrice, DEFAULT_LOW_STOCK_THRESHOLD } from '../context/ProductContext';
+import { formatDisplayPrice, DEFAULT_LOW_STOCK_THRESHOLD, ProductContext } from '../context/ProductContext';
 
 const resolveComponent = (obj) => {
   if (!obj) return null;
@@ -92,6 +92,7 @@ const buildSpecs = (item) => {
 
 function ManageProducts() {
   const { showToast, showConfirm } = useToast();
+  const { categories: dynamicCategories, brands: dynamicBrands } = useContext(ProductContext);
   const { user } = useContext(AuthContext);
   const userPermissions = user?.permissions || [];
   const [products, setProducts] = useState([]);
@@ -361,10 +362,7 @@ function ManageProducts() {
       material: prod.material || '',
       stockQuantity: prod.stockQuantity != null ? prod.stockQuantity : 50,
       lowStockThreshold: prod.lowStockThreshold != null ? prod.lowStockThreshold : DEFAULT_LOW_STOCK_THRESHOLD,
-      specsJson: prod.specsJson || '{}',
-      reviewsJson: prod.reviewsJson || '[]',
-      rating: prod.rating || 5.0,
-      reviewCount: prod.reviewCount || 0
+      specsJson: prod.specsJson || '{}'
     });
     setProductFormErrors({});
     setProductModalMode('edit');
@@ -434,8 +432,7 @@ function ManageProducts() {
         ...productFormData,
         images: imagesString,
         link: linkStr,
-        specsJson: productFormData.specsJson || '{}',
-        reviewsJson: productFormData.reviewsJson || '[]'
+        specsJson: productFormData.specsJson || '{}'
       };
 
       if (productModalMode === 'add') {
@@ -617,10 +614,9 @@ function ManageProducts() {
                   style={{ borderRadius: '8px' }}
                 >
                   <option value="All">Tất cả danh mục</option>
-                  <option value="computing">Máy tính (Computing)</option>
-                  <option value="wearables">Đồ đeo (Wearables)</option>
-                  <option value="audio">Âm thanh (Audio)</option>
-                  <option value="input">Phụ kiện nhập (Input)</option>
+                  {dynamicCategories.filter(c => c.id !== 'all').map(c => (
+                    <option key={c.id} value={c.name}>{c.name}</option>
+                  ))}
                 </select>
               </div>
 
@@ -712,7 +708,6 @@ function ManageProducts() {
                       <th scope="col">Danh mục</th>
                       <th scope="col">Giá bán</th>
                       <th scope="col">Tồn kho</th>
-                      <th scope="col">Đánh giá</th>
                       <th scope="col">Nhãn</th>
                       <th scope="col" className="text-end">Hành động</th>
                     </tr>
@@ -770,12 +765,6 @@ function ManageProducts() {
                               ) : (
                                 <span className="badge bg-success" style={{ fontSize: '0.65rem', padding: '2px 4px', width: 'fit-content' }}>Còn hàng</span>
                               )}
-                            </div>
-                          </td>
-                          <td>
-                            <div className="d-flex align-items-center gap-1 fs-8 text-warning">
-                              <span>★</span><span>{p.rating || '5.0'}</span>
-                              <span className="text-muted">({p.reviewCount || 0})</span>
                             </div>
                           </td>
                           <td>
@@ -889,10 +878,16 @@ function ManageProducts() {
                     <label className="form-label text-muted fs-7 mb-1 fw-semibold">Hãng sản xuất</label>
                     <input
                       type="text"
+                      list="dynamic-brand-list"
                       value={productFormData.brand}
                       onChange={(e) => setProductFormData({ ...productFormData, brand: e.target.value })}
                       className="form-control"
                     />
+                    <datalist id="dynamic-brand-list">
+                      {(dynamicBrands || []).map(b => (
+                        <option key={b.name} value={b.name} />
+                      ))}
+                    </datalist>
                   </div>
                 </div>
 
@@ -929,10 +924,10 @@ function ManageProducts() {
                       onChange={(e) => setProductFormData({ ...productFormData, category: e.target.value })}
                       className="form-select"
                     >
-                      <option value="computing">Computing (Máy tính)</option>
-                      <option value="wearables">Wearables (Thiết bị đeo)</option>
-                      <option value="audio">Audio (Thiết bị âm thanh)</option>
-                      <option value="input">Input (Thiết bị nhập liệu)</option>
+                      <option value="">-- Chọn danh mục --</option>
+                      {dynamicCategories.filter(c => c.id !== 'all').map(c => (
+                        <option key={c.id} value={c.name}>{c.name}</option>
+                      ))}
                     </select>
                   </div>
                   <div className="col-md-6">
@@ -1519,10 +1514,6 @@ function ManageProducts() {
                         <td className="text-danger fw-bold">
                           {formatDisplayPrice(detailProduct.price, detailProduct.displayPrice)}
                         </td>
-                      </tr>
-                      <tr>
-                        <td className="text-secondary fw-semibold">Đánh giá</td>
-                        <td className="text-dark">★ {detailProduct.rating || '5.0'} ({detailProduct.reviewCount || 0} lượt đánh giá)</td>
                       </tr>
                       <tr>
                         <td className="text-secondary fw-semibold">Mô tả ngắn</td>

@@ -5,13 +5,6 @@ import { useToast } from './ToastContext'
 export const ProductContext = createContext()
 export const DEFAULT_LOW_STOCK_THRESHOLD = 0;
 
-const CATEGORIES = [
-  { id: 'all', name: 'Tất cả Laptop' },
-  { id: 'gaming', name: 'Laptop Gaming' },
-  { id: 'vanphong', name: 'Laptop Văn phòng' },
-  { id: 'doha', name: 'Laptop Đồ họa' }
-]
-
 // Hàm tự động trích xuất hãng sản xuất từ tên sản phẩm để tránh giá trị null từ DB
 const extractBrand = (name) => {
   if (!name) return 'NEXUS';
@@ -134,46 +127,7 @@ export const transformDbProduct = (item) => {
     imagesList = ['/assets/nexus-keyboard.png'];
   }
 
-  // Phân loại Laptop động dựa trên tên và thông số card đồ họa
-  let finalCategory = 'vanphong'; // Mặc định là Văn phòng
-  const nameLower = (item.name || '').toLowerCase();
-  const gpuLower = (item.gpuCard || '').toLowerCase();
-  const descLower = (item.description || item.shortDescription || '').toLowerCase();
-
-  if (
-    nameLower.includes('gaming') ||
-    nameLower.includes('tuf') ||
-    nameLower.includes('rog') ||
-    nameLower.includes('strix') ||
-    nameLower.includes('legion') ||
-    nameLower.includes('loq') ||
-    nameLower.includes('predator') ||
-    nameLower.includes('nitro') ||
-    nameLower.includes('cyborg') ||
-    nameLower.includes('katana') ||
-    nameLower.includes('victus') ||
-    nameLower.includes('omen') ||
-    gpuLower.includes('rtx') ||
-    gpuLower.includes('gtx') ||
-    gpuLower.includes('radeon rx')
-  ) {
-    finalCategory = 'gaming';
-  } else if (
-    nameLower.includes('creator') ||
-    nameLower.includes('studio') ||
-    nameLower.includes('proart') ||
-    nameLower.includes('oled') ||
-    descLower.includes('đồ họa') ||
-    descLower.includes('thiết kế đồ họa') ||
-    descLower.includes('render') ||
-    gpuLower.includes('arc graphics') ||
-    gpuLower.includes('geforce') ||
-    (gpuLower.includes('nvidia') && !gpuLower.includes('rtx') && !gpuLower.includes('gtx')) ||
-    item.ram === '32 GB' ||
-    item.ram === '64 GB'
-  ) {
-    finalCategory = 'doha';
-  }
+  const finalCategory = (item.category && item.category.trim()) ? item.category.trim() : 'Chưa phân loại';
 
   return {
     id: item.id,
@@ -182,8 +136,6 @@ export const transformDbProduct = (item) => {
     category: finalCategory,
     price: numPrice,
     displayPrice: numPrice > 0 ? '' : 'Chưa cập nhật',
-    rating: item.rating || 5.0,
-    reviewCount: item.reviewCount || 0,
     tag: item.tag || (numPrice > 35000000 ? 'Hot' : (numPrice < 15000000 ? 'Sale' : 'New')),
     image: firstImage,
     imagesList: imagesList,
@@ -191,7 +143,6 @@ export const transformDbProduct = (item) => {
     shortDescription: item.shortDescription || item.description || '',
     description: item.description || '',
     specs: buildSpecs(item),
-    reviews: item.reviewsJson ? JSON.parse(item.reviewsJson) : [],
     stockQuantity: item.stockQuantity != null ? item.stockQuantity : 0,
     lowStockThreshold: item.lowStockThreshold != null ? item.lowStockThreshold : DEFAULT_LOW_STOCK_THRESHOLD,
     brand: item.brand || '',
@@ -218,9 +169,26 @@ export const formatDisplayPrice = (price, displayPrice) => {
 
 export const ProductProvider = ({ children }) => {
   const [products, setProducts] = useState([])
-  const [categories, setCategories] = useState(CATEGORIES)
+  const [categories, setCategories] = useState([{ id: 'all', name: 'Tất cả Laptop' }])
+  const [brands, setBrands] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+
+  const refreshCategories = async () => {
+    try {
+      const summary = await apiService.categories.getSummary()
+      const dynamicCats = (summary.categories || []).map(c => ({
+        id: c.name,
+        name: c.name,
+        description: c.description || '',
+        count: c.count || 0
+      }))
+      setCategories([{ id: 'all', name: 'Tất cả Laptop' }, ...dynamicCats])
+      setBrands(summary.brands || [])
+    } catch (err) {
+      console.error('[ProductContext] Error loading categories/brands:', err)
+    }
+  }
 
   const fetchProducts = async () => {
     setLoading(true)
@@ -245,6 +213,7 @@ export const ProductProvider = ({ children }) => {
 
   useEffect(() => {
     fetchProducts()
+    refreshCategories()
   }, [])
 
   const [compareItems, setCompareItems] = useState([])
@@ -289,9 +258,11 @@ export const ProductProvider = ({ children }) => {
     <ProductContext.Provider value={{
       products,
       categories,
+      brands,
       loading,
       error,
       refreshProducts: fetchProducts,
+      refreshCategories,
       compareItems,
       toggleCompare,
       clearCompare

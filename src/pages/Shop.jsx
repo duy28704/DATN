@@ -141,8 +141,6 @@ const Shop = ({ currentPage, onSelectProduct, setCurrentPage }) => {
       result.sort((a, b) => a.price - b.price)
     } else if (sortOption === 'price-desc') {
       result.sort((a, b) => b.price - a.price)
-    } else if (sortOption === 'rating') {
-      result.sort((a, b) => b.rating - a.rating)
     }
 
     return result
@@ -231,7 +229,6 @@ const Shop = ({ currentPage, onSelectProduct, setCurrentPage }) => {
                 <option value="featured">Nổi bật</option>
                 <option value="price-asc">Giá: Thấp đến Cao</option>
                 <option value="price-desc">Giá: Cao đến Thấp</option>
-                <option value="rating">Đánh giá cao</option>
               </select>
             </div>
 

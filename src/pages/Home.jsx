@@ -10,13 +10,13 @@ import laptopOfficeImg from '../assets/laptop_office.png'
 import laptopGraphicsImg from '../assets/laptop_graphics.png'
 
 const Home = ({ setCurrentPage, onSelectProduct }) => {
-  const { products } = useContext(ProductContext)
+  const { products, categories } = useContext(ProductContext)
   const [activeHeroAd, setActiveHeroAd] = useState(0)
   const [adDirection, setAdDirection] = useState(1)
 
-  // Show 3 featured premium laptops (High rating or Hot tag)
+  // Show 3 featured premium laptops (Hot tag or high price)
   const featuredProducts = products
-    .filter(p => p.tag === 'Hot' || p.rating >= 4.8)
+    .filter(p => p.tag === 'Hot' || p.price >= 30000000)
     .slice(0, 3)
 
   // Show 4 products on sale (price < 20,000,000 or Sale tag)
@@ -349,65 +349,33 @@ const Home = ({ setCurrentPage, onSelectProduct }) => {
             </div>
 
             <div className="row g-4 justify-content-center">
-              {/* Gaming Card */}
-              <div className="col-12 col-md-4">
-                <div 
-                  className="tech-card rounded-4 overflow-hidden cursor-pointer"
-                  onClick={() => handleShopRedirect('gaming')}
-                  style={{ border: '1px solid var(--border-color)' }}
-                >
-                  <div className="position-relative" style={{ height: '170px', backgroundColor: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-                    <img src={bannerImg} alt="Gaming Laptop" className="img-fluid h-100 object-fit-contain" />
-                  </div>
-                  <div className="p-4 text-start bg-white" style={{ borderTop: '1px solid var(--border-color)' }}>
-                    <div className="d-flex align-items-center gap-2 mb-2">
-                      <span className="p-1.5 rounded bg-primary bg-opacity-10 text-primary"><Cpu size={18} style={{ color: 'var(--accent-red)' }} /></span>
-                      <h3 className="fs-5 display-font mb-0 text-dark" style={{ fontWeight: '600' }}>Laptop Gaming</h3>
+              {categories.filter(c => c.id !== 'all').map((cat, idx) => {
+                const catImg = idx % 3 === 0 ? bannerImg : idx % 3 === 1 ? laptopOfficeImg : laptopGraphicsImg;
+                const CatIcon = idx % 3 === 0 ? Cpu : idx % 3 === 1 ? Laptop : Palette;
+                return (
+                  <div className="col-12 col-md-4" key={cat.id}>
+                    <div
+                      className="tech-card rounded-4 overflow-hidden cursor-pointer h-100"
+                      onClick={() => handleShopRedirect(cat.id)}
+                      style={{ border: '1px solid var(--border-color)' }}
+                    >
+                      <div className="position-relative" style={{ height: '170px', backgroundColor: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
+                        <img src={catImg} alt={cat.name} className="img-fluid h-100 object-fit-contain" />
+                      </div>
+                      <div className="p-4 text-start bg-white" style={{ borderTop: '1px solid var(--border-color)' }}>
+                        <div className="d-flex align-items-center justify-content-between mb-2">
+                          <div className="d-flex align-items-center gap-2">
+                            <span className="p-1.5 rounded bg-primary bg-opacity-10 text-primary"><CatIcon size={18} style={{ color: 'var(--accent-red)' }} /></span>
+                            <h3 className="fs-5 display-font mb-0 text-dark" style={{ fontWeight: '600' }}>{cat.name}</h3>
+                          </div>
+                          {cat.count != null && <span className="badge bg-light text-secondary border">{cat.count} SP</span>}
+                        </div>
+                        <p className="fs-8 text-secondary mb-0">{cat.description || `Khám phá các mẫu ${cat.name} chính hãng tại NEXUS Tech.`}</p>
+                      </div>
                     </div>
-                    <p className="fs-8 text-secondary mb-0">Cấu hình khủng, card rời chuyên game, màn hình quét siêu tốc mượt mà.</p>
                   </div>
-                </div>
-              </div>
-
-              {/* Office Card */}
-              <div className="col-12 col-md-4">
-                <div 
-                  className="tech-card rounded-4 overflow-hidden cursor-pointer"
-                  onClick={() => handleShopRedirect('vanphong')}
-                  style={{ border: '1px solid var(--border-color)' }}
-                >
-                  <div className="position-relative" style={{ height: '170px', backgroundColor: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-                    <img src={laptopOfficeImg} alt="Office Laptop" className="img-fluid h-100 object-fit-contain" />
-                  </div>
-                  <div className="p-4 text-start bg-white" style={{ borderTop: '1px solid var(--border-color)' }}>
-                    <div className="d-flex align-items-center gap-2 mb-2">
-                      <span className="p-1.5 rounded bg-primary bg-opacity-10 text-primary"><Laptop size={18} style={{ color: 'var(--accent-red)' }} /></span>
-                      <h3 className="fs-5 display-font mb-0 text-dark" style={{ fontWeight: '600' }}>Laptop Văn Phòng</h3>
-                    </div>
-                    <p className="fs-8 text-secondary mb-0">Thiết kế thanh lịch siêu mỏng, thời lượng pin cả ngày dài và bàn phím êm ái.</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Graphics Card */}
-              <div className="col-12 col-md-4">
-                <div 
-                  className="tech-card rounded-4 overflow-hidden cursor-pointer"
-                  onClick={() => handleShopRedirect('doha')}
-                  style={{ border: '1px solid var(--border-color)' }}
-                >
-                  <div className="position-relative" style={{ height: '170px', backgroundColor: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-                    <img src={laptopGraphicsImg} alt="Graphics Laptop" className="img-fluid h-100 object-fit-contain" />
-                  </div>
-                  <div className="p-4 text-start bg-white" style={{ borderTop: '1px solid var(--border-color)' }}>
-                    <div className="d-flex align-items-center gap-2 mb-2">
-                      <span className="p-1.5 rounded bg-primary bg-opacity-10 text-primary"><Palette size={18} style={{ color: 'var(--accent-red)' }} /></span>
-                      <h3 className="fs-5 display-font mb-0 text-dark" style={{ fontWeight: '600' }}>Laptop Đồ Họa</h3>
-                    </div>
-                    <p className="fs-8 text-secondary mb-0">Chuẩn màu OLED cực sắc nét, vi xử lý đa nhân chuyên render hình ảnh & video.</p>
-                  </div>
-                </div>
-              </div>
+                );
+              })}
             </div>
           </motion.div>
         </section>

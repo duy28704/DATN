@@ -1,86 +1,16 @@
-import { useState, useEffect, useContext } from 'react';
-import { apiService, validators } from '../services/api';
-import { Loader2, Plus, Edit, Trash2, ShieldAlert, Search, X } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { apiService } from '../services/api';
+import { Loader2, Search, Eye, X, ShoppingBag, Lock, Unlock } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
-import { AuthContext } from '../context/AuthContext';
 
-const ROLE_DEFAULT_PERMISSIONS = {
-  CUSTOMER: [
-    'product.view',
-    'order.checkout',
-    'order.view',
-    'installment.submit',
-    'installment.view'
-  ],
-  STAFF: [
-    'product.view',
-    'product.create',
-    'product.update',
-    'product.delete',
-    'product.import',
-    'inventory.view',
-    'inventory.manage',
-    'stats.view',
-    'order.view',
-    'order.manage',
-    'installment.view'
-  ],
-  ADMIN: [
-    'users.read',
-    'users.create',
-    'users.update',
-    'users.delete',
-    'product.view',
-    'product.create',
-    'product.update',
-    'product.delete',
-    'product.hard-delete',
-    'product.import',
-    'product.trash',
-    'product.restore',
-    'inventory.view',
-    'inventory.manage',
-    'stats.view',
-    'order.checkout',
-    'order.view',
-    'order.manage',
-    'installment.submit',
-    'installment.view',
-    'settings.manage'
-  ]
+const ORDER_STATUS_LABELS = {
+  CHO_XAC_NHAN: { label: 'Chờ xác nhận', badge: 'bg-warning text-dark' },
+  CHO_THANH_TOAN: { label: 'Chờ thanh toán', badge: 'bg-info text-dark' },
+  DA_THANH_TOAN: { label: 'Đã thanh toán', badge: 'bg-primary' },
+  DANG_GIAO: { label: 'Đang giao', badge: 'bg-primary' },
+  HOAN_TAT: { label: 'Hoàn tất', badge: 'bg-success' },
+  DA_HUY: { label: 'Đã hủy', badge: 'bg-danger' }
 };
-
-const ALL_PERMISSIONS = [
-  { id: 'users.read', label: 'Xem danh sách người dùng', category: 'Người dùng' },
-  { id: 'users.create', label: 'Tạo người dùng', category: 'Người dùng' },
-  { id: 'users.update', label: 'Sửa người dùng', category: 'Người dùng' },
-  { id: 'users.delete', label: 'Xóa người dùng', category: 'Người dùng' },
-  { id: 'product.view', label: 'Xem sản phẩm', category: 'Sản phẩm' },
-  { id: 'product.create', label: 'Thêm sản phẩm', category: 'Sản phẩm' },
-  { id: 'product.update', label: 'Sửa sản phẩm', category: 'Sản phẩm' },
-  { id: 'product.delete', label: 'Xóa tạm sản phẩm (Trash)', category: 'Sản phẩm' },
-  { id: 'product.hard-delete', label: 'Xóa vĩnh viễn sản phẩm', category: 'Sản phẩm' },
-  { id: 'product.import', label: 'Nhập Excel sản phẩm', category: 'Sản phẩm' },
-  { id: 'product.trash', label: 'Xem thùng rác sản phẩm', category: 'Sản phẩm' },
-  { id: 'product.restore', label: 'Khôi phục sản phẩm', category: 'Sản phẩm' },
-  { id: 'inventory.view', label: 'Xem lịch sử kho', category: 'Kho hàng' },
-  { id: 'inventory.manage', label: 'Tạo giao dịch kho', category: 'Kho hàng' },
-  { id: 'stats.view', label: 'Xem thống kê tìm kiếm/dashboard', category: 'Thống kê' },
-  { id: 'order.checkout', label: 'Thanh toán đơn hàng', category: 'Đơn hàng' },
-  { id: 'order.view', label: 'Xem lịch sử mua hàng', category: 'Đơn hàng' },
-  { id: 'order.manage', label: 'Xem thống kê doanh thu', category: 'Đơn hàng' },
-  { id: 'installment.submit', label: 'Đăng ký trả góp', category: 'Trả góp' },
-  { id: 'installment.view', label: 'Xem hồ sơ trả góp', category: 'Trả góp' },
-  { id: 'settings.manage', label: 'Quản lý cài đặt hệ thống', category: 'Hệ thống' }
-];
-
-const groupedPermissions = ALL_PERMISSIONS.reduce((acc, perm) => {
-  if (!acc[perm.category]) {
-    acc[perm.category] = [];
-  }
-  acc[perm.category].push(perm);
-  return acc;
-}, {});
 
 function ManageUsers() {
   const { showToast, showConfirm } = useToast();
@@ -88,275 +18,198 @@ function ManageUsers() {
   const [usersLoading, setUsersLoading] = useState(false);
   const [usersError, setUsersError] = useState('');
   const [userSearch, setUserSearch] = useState('');
-  const [showUserModal, setShowUserModal] = useState(false);
-  const [userModalMode, setUserModalMode] = useState('add'); // 'add' or 'edit'
-  const [selectedUser, setSelectedUser] = useState(null);
-  
-  const [checkedPermissions, setCheckedPermissions] = useState([]);
-  const [userFormData, setUserFormData] = useState({
-    name: '',
-    email: '',
-    username: '',
-    password: '',
-    phone: '',
-    address: '',
-    dob: '',
-    gender: 'Nam',
-    role: 'CUSTOMER',
-    enabled: true
-  });
-  const [userFormErrors, setUserFormErrors] = useState({});
+  const [togglingId, setTogglingId] = useState(null);
 
-  const handlePermissionToggle = (permId) => {
-    setCheckedPermissions(prev => {
-      if (prev.includes(permId)) {
-        return prev.filter(p => p !== permId);
-      } else {
-        return [...prev, permId];
-      }
-    });
-  };
+  const [selectedCustomer, setSelectedCustomer] = useState(null);
+  const [customerOrders, setCustomerOrders] = useState([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
 
-  const handleRoleChange = (newRole) => {
-    setUserFormData({ ...userFormData, role: newRole });
-    setCheckedPermissions(ROLE_DEFAULT_PERMISSIONS[newRole] || []);
-  };
-
-  const loadUsers = async () => {
+  const fetchUsers = async () => {
     setUsersLoading(true);
     setUsersError('');
     try {
       const data = await apiService.users.getAll();
-      setUsers(data);
+      setUsers(Array.isArray(data) ? data : []);
     } catch (err) {
-      setUsersError(err.message || 'Lỗi khi lấy danh sách người dùng.');
+      setUsersError(err.message || 'Lỗi khi tải danh sách khách hàng');
+      showToast({ type: 'error', title: 'Lỗi tải dữ liệu', message: err.message });
     } finally {
       setUsersLoading(false);
     }
   };
 
   useEffect(() => {
-    loadUsers();
+    fetchUsers();
   }, []);
 
-  const openAddUser = () => {
-    setUserFormData({
-      name: '',
-      email: '',
-      username: '',
-      password: '',
-      phone: '',
-      address: '',
-      dob: '',
-      gender: 'Nam',
-      role: 'CUSTOMER',
-      enabled: true
-    });
-    setUserFormErrors({});
-    setUserModalMode('add');
-    setCheckedPermissions(ROLE_DEFAULT_PERMISSIONS['CUSTOMER']);
-    setShowUserModal(true);
-  };
-
-  const openEditUser = (user) => {
-    setSelectedUser(user);
-    setUserFormData({
-      name: user.name || '',
-      email: user.email || '',
-      username: user.username || '',
-      password: '', // blank by default for safety
-      phone: user.phone || '',
-      address: user.address || '',
-      dob: user.dob || '',
-      gender: user.gender || 'Nam',
-      role: user.role || 'CUSTOMER',
-      enabled: user.enabled !== false
-    });
-    setUserFormErrors({});
-    setUserModalMode('edit');
-    const activePerms = user.customPermissions
-      ? user.customPermissions.split(',').map(p => p.trim()).filter(Boolean)
-      : ROLE_DEFAULT_PERMISSIONS[user.role || 'CUSTOMER'];
-    setCheckedPermissions(activePerms);
-    setShowUserModal(true);
-  };
-
-  const handleUserSubmit = async (e) => {
-    e.preventDefault();
-    setUserFormErrors({});
-    
-    // Validation
-    const errs = {};
-    const nameErr = validators.name(userFormData.name);
-    if (nameErr) errs.name = nameErr;
-
-    const emailErr = validators.email(userFormData.email);
-    if (emailErr) errs.email = emailErr;
-
-    if (userModalMode === 'add') {
-      const pwdErr = validators.password(userFormData.password);
-      if (pwdErr) errs.password = pwdErr;
-    }
-
-    if (userFormData.phone) {
-      const phoneErr = validators.phone(userFormData.phone);
-      if (phoneErr) errs.phone = phoneErr;
-    }
-
-    if (userFormData.dob) {
-      const dobErr = validators.dob(userFormData.dob);
-      if (dobErr) errs.dob = dobErr;
-    }
-
-    if (Object.keys(errs).length > 0) {
-      setUserFormErrors(errs);
-      return;
-    }
-
+  const handleViewCustomerOrders = async (customer) => {
+    setSelectedCustomer(customer);
+    setCustomerOrders([]);
+    setOrdersLoading(true);
     try {
-      const payload = {
-        ...userFormData,
-        customPermissions: checkedPermissions.join(',')
-      };
+      const orders = await apiService.users.getOrders(customer.userId);
+      setCustomerOrders(Array.isArray(orders) ? orders : []);
+    } catch (err) {
+      showToast({ type: 'error', title: 'Lỗi tải đơn hàng', message: err.message });
+    } finally {
+      setOrdersLoading(false);
+    }
+  };
 
-      if (userModalMode === 'add') {
-        await apiService.users.create(payload);
-        showToast({ type: 'success', title: 'Thêm thành công', message: 'Đã thêm người dùng mới thành công!' });
-      } else {
-        await apiService.users.update(selectedUser.userId, payload);
-        showToast({ type: 'success', title: 'Cập nhật thành công', message: 'Cập nhật thông tin người dùng thành công!' });
+  const handleToggleLock = (customer) => {
+    const currentlyLocked = customer.enabled === false;
+    const nextEnabled = currentlyLocked;
+    const actionLabel = currentlyLocked ? 'mở khóa' : 'khóa';
+
+    showConfirm({
+      title: `${currentlyLocked ? 'Mở khóa' : 'Khóa'} tài khoản`,
+      message: `Bạn có chắc chắn muốn ${actionLabel} tài khoản "${customer.name || customer.email}"?`,
+      confirmText: currentlyLocked ? 'Mở khóa' : 'Khóa tài khoản',
+      type: currentlyLocked ? 'info' : 'danger',
+      onConfirm: async () => {
+        setTogglingId(customer.userId);
+        try {
+          const updated = await apiService.users.updateLockStatus(customer.userId, nextEnabled);
+          setUsers((prev) => prev.map((u) => (u.userId === customer.userId ? updated : u)));
+          if (selectedCustomer && selectedCustomer.userId === customer.userId) {
+            setSelectedCustomer(updated);
+          }
+          showToast({
+            type: 'success',
+            title: 'Thành công',
+            message: `Đã ${actionLabel} tài khoản "${customer.name || customer.email}".`
+          });
+        } catch (err) {
+          showToast({ type: 'error', title: 'Lỗi thao tác', message: err.message });
+        } finally {
+          setTogglingId(null);
+        }
       }
-      setShowUserModal(false);
-      loadUsers();
-    } catch (err) {
-      setUserFormErrors({ global: err.message || 'Lỗi khi lưu người dùng.' });
-    }
-  };
-
-  const deleteUser = async (id) => {
-    const confirmed = await showConfirm({
-      title: 'Xác nhận xóa người dùng',
-      message: 'Bạn có chắc chắn muốn xóa người dùng này?'
     });
-    if (!confirmed) return;
-    try {
-      await apiService.users.delete(id);
-      showToast({ type: 'success', title: 'Xóa thành công', message: 'Đã xóa người dùng thành công.' });
-      loadUsers();
-    } catch (err) {
-      showToast({ type: 'error', title: 'Lỗi', message: err.message || 'Xóa người dùng thất bại.' });
-    }
   };
 
-  const filteredUsers = users.filter(u => 
-    u.name?.toLowerCase().includes(userSearch.toLowerCase()) ||
-    u.email?.toLowerCase().includes(userSearch.toLowerCase()) ||
-    u.phone?.includes(userSearch)
-  );
+  const customers = users.filter((u) => (u.role || '').toUpperCase() === 'CUSTOMER');
+  const filteredCustomers = customers.filter((u) => {
+    const q = userSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      (u.name || '').toLowerCase().includes(q) ||
+      (u.email || '').toLowerCase().includes(q) ||
+      (u.phone || '').toLowerCase().includes(q)
+    );
+  });
 
   return (
     <main id="main" className="main">
-      <div className="pagetitle d-flex justify-content-between align-items-center mb-4">
-        <div>
-          <h1>Quản lý người dùng</h1>
-          <nav>
-            <ol className="breadcrumb mb-0">
-              <li className="breadcrumb-item"><a href="#dashboard">Home</a></li>
-              <li className="breadcrumb-item active">Users</li>
-            </ol>
-          </nav>
-        </div>
-        <button className="btn btn-primary d-flex align-items-center gap-1 py-2 px-3" onClick={openAddUser}>
-          <Plus size={16} /> Thêm người dùng
-        </button>
+      <div className="pagetitle mb-4">
+        <h1>Quản lý khách hàng</h1>
+        <nav>
+          <ol className="breadcrumb">
+            <li className="breadcrumb-item"><a href="#dashboard">Trang chủ</a></li>
+            <li className="breadcrumb-item active">Quản lý khách hàng</li>
+          </ol>
+        </nav>
       </div>
 
       <section className="section">
         <div className="card">
-          <div className="card-body pt-3">
-            <div className="d-flex mb-3 position-relative" style={{ maxWidth: '360px' }}>
-              <Search className="position-absolute top-50 start-0 translate-middle-y ms-3 text-muted" size={16} />
-              <input
-                type="text"
-                placeholder="Tìm theo tên, email, sđt..."
-                value={userSearch}
-                onChange={(e) => setUserSearch(e.target.value)}
-                className="form-control ps-5"
-                style={{ borderRadius: '20px' }}
-              />
+          <div className="card-body pt-4">
+            <div className="d-flex flex-wrap gap-3 justify-content-between align-items-center mb-4">
+              <div className="input-group" style={{ maxWidth: '360px' }}>
+                <span className="input-group-text"><Search size={16} /></span>
+                <input
+                  type="text"
+                  className="form-control"
+                  placeholder="Tìm tên, email, SĐT..."
+                  value={userSearch}
+                  onChange={(e) => setUserSearch(e.target.value)}
+                />
+              </div>
+              <div className="d-flex gap-2 align-items-center">
+                <span className="text-muted small">Tổng: <strong>{filteredCustomers.length}</strong> khách hàng</span>
+                <button className="btn btn-outline-secondary" onClick={fetchUsers} disabled={usersLoading}>
+                  Làm mới
+                </button>
+              </div>
             </div>
 
+            {usersError && (
+              <div className="alert alert-danger py-2 fs-8">{usersError}</div>
+            )}
+
             {usersLoading ? (
-              <div className="d-flex flex-column align-items-center justify-content-center py-5 gap-2">
-                <Loader2 className="spinner-border text-primary border-0" style={{ width: '32px', height: '32px' }} />
-                <span className="text-muted fs-8">Đang tải danh sách người dùng...</span>
+              <div className="text-center py-5">
+                <Loader2 size={32} className="spinner-border text-primary border-0" />
+                <p className="mt-2 text-muted">Đang tải danh sách khách hàng...</p>
               </div>
-            ) : usersError ? (
-              <div className="alert alert-danger d-flex align-items-center gap-2 m-3">
-                <ShieldAlert size={18} />
-                <span>{usersError}</span>
-              </div>
+            ) : filteredCustomers.length === 0 ? (
+              <div className="text-center py-5 text-muted">Không có khách hàng nào phù hợp.</div>
             ) : (
               <div className="table-responsive">
                 <table className="table table-hover align-middle">
-                  <thead>
+                  <thead className="table-light">
                     <tr>
-                      <th scope="col">ID</th>
-                      <th scope="col">Avatar</th>
-                      <th scope="col">Họ và Tên</th>
-                      <th scope="col">Email / Username</th>
-                      <th scope="col">Số điện thoại</th>
-                      <th scope="col">Vai trò</th>
-                      <th scope="col">Trạng thái</th>
-                      <th scope="col" className="text-end">Hành động</th>
+                      <th>Khách hàng</th>
+                      <th>Email</th>
+                      <th>Số điện thoại</th>
+                      <th>Địa chỉ</th>
+                      <th>Ngày tham gia</th>
+                      <th>Trạng thái</th>
+                      <th className="text-end">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredUsers.length === 0 ? (
-                      <tr>
-                        <td colSpan="8" className="text-center py-4 text-muted">Không tìm thấy người dùng nào.</td>
-                      </tr>
-                    ) : (
-                      filteredUsers.map((u) => (
-                        <tr key={u.userId}>
-                          <th scope="row">{u.userId}</th>
-                          <td>
+                    {filteredCustomers.map((c) => (
+                      <tr key={c.userId}>
+                        <td>
+                          <div className="d-flex align-items-center gap-2">
                             <img
-                              src={u.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=150'}
-                              alt="Avatar"
-                              className="rounded-circle"
-                              style={{ width: '36px', height: '36px', objectFit: 'cover' }}
+                              src={c.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=100'}
+                              alt={c.name}
+                              className="rounded-circle object-fit-cover"
+                              style={{ width: '36px', height: '36px' }}
                             />
-                          </td>
-                          <td><strong className="text-dark">{u.name}</strong></td>
-                          <td>
-                            <div className="fs-7 text-dark">{u.email}</div>
-                            <div className="text-muted" style={{ fontSize: '0.75rem' }}>@{u.username}</div>
-                          </td>
-                          <td>{u.phone || '—'}</td>
-                          <td>
-                            <span className={`badge ${u.role === 'ADMIN' ? 'bg-danger' : u.role === 'STAFF' ? 'bg-warning text-dark' : 'bg-secondary'}`}>
-                              {u.role}
-                            </span>
-                          </td>
-                          <td>
-                            <span className={`badge ${u.enabled !== false ? 'bg-success' : 'bg-dark'}`}>
-                              {u.enabled !== false ? 'Hoạt động' : 'Khóa'}
-                            </span>
-                          </td>
-                          <td className="text-end">
-                            <div className="d-flex justify-content-end gap-1">
-                              <button className="btn btn-sm btn-outline-primary p-2" onClick={() => openEditUser(u)}>
-                                <Edit size={14} />
-                              </button>
-                              <button className="btn btn-sm btn-outline-danger p-2" onClick={() => deleteUser(u.userId)}>
-                                <Trash2 size={14} />
-                              </button>
+                            <div>
+                              <div className="fw-semibold">{c.name || 'Khách hàng'}</div>
+                              
                             </div>
-                          </td>
-                        </tr>
-                      ))
-                    )}
+                          </div>
+                        </td>
+                        <td>{c.email}</td>
+                        <td>{c.phone || '—'}</td>
+                        <td style={{ maxWidth: '220px' }} className="text-truncate" title={c.address || ''}>
+                          {c.address || '—'}
+                        </td>
+                        <td>{c.joinedDate || '—'}</td>
+                        <td>
+                          {c.enabled !== false ? (
+                            <span className="badge bg-success">Hoạt động</span>
+                          ) : (
+                            <span className="badge bg-danger">Bị khóa</span>
+                          )}
+                        </td>
+                        <td className="text-end">
+                          <div className="btn-group btn-group-sm">
+                            <button
+                              className="btn btn-outline-info d-inline-flex align-items-center gap-1"
+                              title="Xem thông tin & đơn hàng"
+                              onClick={() => handleViewCustomerOrders(c)}
+                            >
+                              <Eye size={14} /> Xem đơn
+                            </button>
+                            <button
+                              className={`btn ${c.enabled === false ? 'btn-outline-success' : 'btn-outline-warning'} d-inline-flex align-items-center gap-1`}
+                              title={c.enabled === false ? 'Mở khóa tài khoản' : 'Khóa tài khoản'}
+                              disabled={togglingId === c.userId}
+                              onClick={() => handleToggleLock(c)}
+                            >
+                              {c.enabled === false ? <Unlock size={14} /> : <Lock size={14} />}
+                              {c.enabled === false ? 'Mở khóa' : 'Khóa'}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
@@ -365,201 +218,92 @@ function ManageUsers() {
         </div>
       </section>
 
-      {/* USER ADD/EDIT MODAL OVERLAY */}
-      {showUserModal && (
-        <div className="modal-overlay position-fixed top-0 start-0 w-100 h-100" style={{ backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 1050, overflowY: 'auto', padding: '40px 10px' }}>
-          <div className="card w-100 mx-auto shadow" style={{ maxWidth: '500px', borderRadius: '8px', overflow: 'hidden' }}>
-            <div className="card-header d-flex justify-content-between align-items-center bg-white border-bottom py-3">
-              <h5 className="mb-0 fw-bold">{userModalMode === 'add' ? 'Thêm Người Dùng Mới' : 'Cập Nhật Người Dùng'}</h5>
-              <button className="btn btn-link p-0 text-muted" onClick={() => setShowUserModal(false)}><X size={20} /></button>
-            </div>
-            <form onSubmit={handleUserSubmit}>
-              <div className="card-body p-4">
-                {userFormErrors.global && (
-                  <div className="alert alert-danger py-2 px-3 fs-7 mb-3 d-flex align-items-center gap-2 border-0 bg-danger bg-opacity-10 text-danger">
-                    <ShieldAlert size={16} />
-                    <span>{userFormErrors.global}</span>
-                  </div>
-                )}
-
-                <div className="mb-3">
-                  <label className="form-label text-muted fs-7 mb-1">Họ và Tên</label>
-                  <input
-                    type="text"
-                    required
-                    value={userFormData.name}
-                    onChange={(e) => setUserFormData({ ...userFormData, name: e.target.value })}
-                    className={`form-control ${userFormErrors.name ? 'is-invalid' : ''}`}
-                  />
-                  {userFormErrors.name && <span className="invalid-feedback fs-8">{userFormErrors.name}</span>}
-                </div>
-
-                <div className="mb-3">
-                  <label className="form-label text-muted fs-7 mb-1">Email</label>
-                  <input
-                    type="email"
-                    required
-                    value={userFormData.email}
-                    onChange={(e) => setUserFormData({ ...userFormData, email: e.target.value })}
-                    className={`form-control ${userFormErrors.email ? 'is-invalid' : ''}`}
-                  />
-                  {userFormErrors.email && <span className="invalid-feedback fs-8">{userFormErrors.email}</span>}
-                </div>
-
-                {userModalMode === 'add' ? (
-                  <div className="mb-3">
-                    <label className="form-label text-muted fs-7 mb-1">Mật khẩu</label>
-                    <input
-                      type="password"
-                      required
-                      value={userFormData.password}
-                      onChange={(e) => setUserFormData({ ...userFormData, password: e.target.value })}
-                      className={`form-control ${userFormErrors.password ? 'is-invalid' : ''}`}
+      {/* Modal xem chi tiết khách hàng & đơn hàng đã đặt */}
+      {selectedCustomer && (
+        <div className="modal show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }} tabIndex="-1">
+          <div className="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div className="modal-content">
+              <div className="modal-header">
+                <h5 className="modal-title fw-bold d-flex align-items-center gap-2">
+                  <ShoppingBag size={18} className="text-primary" />
+                  Thông tin & Đơn hàng của {selectedCustomer.name || selectedCustomer.email}
+                </h5>
+                <button type="button" className="btn-close" onClick={() => setSelectedCustomer(null)} aria-label="Đóng" />
+              </div>
+              <div className="modal-body">
+                <div className="p-3 rounded bg-light border mb-4">
+                  <div className="d-flex align-items-center gap-3 mb-3 pb-3 border-bottom">
+                    <img
+                      src={selectedCustomer.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=100'}
+                      alt={selectedCustomer.name}
+                      className="rounded-circle object-fit-cover border"
+                      style={{ width: '56px', height: '56px' }}
                     />
-                    {userFormErrors.password && <span className="invalid-feedback fs-8">{userFormErrors.password}</span>}
+                    <div>
+                      <h6 className="fw-bold mb-0">{selectedCustomer.name || 'Chưa cập nhật'}</h6>
+                      <small className="text-muted">ID: #{selectedCustomer.userId} | @{selectedCustomer.username} | Role: {selectedCustomer.role || 'CUSTOMER'}</small>
+                    </div>
                   </div>
+                  <div className="row g-2 fs-7">
+                    <div className="col-md-6"><strong>Email:</strong> {selectedCustomer.email || '—'}</div>
+                    <div className="col-md-6"><strong>Số điện thoại:</strong> {selectedCustomer.phone || '—'}</div>
+                    <div className="col-md-6"><strong>Giới tính:</strong> {selectedCustomer.gender || '—'}</div>
+                    <div className="col-md-6"><strong>Ngày sinh:</strong> {selectedCustomer.dob || '—'}</div>
+                    <div className="col-12"><strong>Địa chỉ:</strong> {selectedCustomer.address || '—'}</div>
+                    <div className="col-md-6"><strong>Ngày tham gia:</strong> {selectedCustomer.joinedDate || '—'}</div>
+                    <div className="col-md-6">
+                      <strong>Trạng thái tài khoản:</strong>{' '}
+                      {selectedCustomer.enabled !== false ? <span className="badge bg-success">Hoạt động</span> : <span className="badge bg-danger">Bị khóa</span>}
+                    </div>
+                    <div className="col-md-6"><strong>Cập nhật cuối (updatedAt):</strong> {selectedCustomer.updatedAt ? new Date(selectedCustomer.updatedAt).toLocaleString('vi-VN') : '—'}</div>
+                  </div>
+                </div>
+
+                <h6 className="fw-bold mb-3">Các đơn hàng đã đặt ({customerOrders.length})</h6>
+                {ordersLoading ? (
+                  <div className="text-center py-4">
+                    <Loader2 size={24} className="spinner-border text-primary border-0" />
+                  </div>
+                ) : customerOrders.length === 0 ? (
+                  <p className="text-muted text-center py-3 mb-0">Khách hàng này chưa đặt đơn hàng nào.</p>
                 ) : (
-                  <div className="mb-3">
-                    <label className="form-label text-muted fs-7 mb-1">Đổi mật khẩu (Bỏ trống nếu giữ nguyên)</label>
-                    <input
-                      type="password"
-                      placeholder="Mật khẩu mới"
-                      value={userFormData.password}
-                      onChange={(e) => setUserFormData({ ...userFormData, password: e.target.value })}
-                      className="form-control"
-                    />
+                  <div className="table-responsive">
+                    <table className="table table-sm table-bordered align-middle">
+                      <thead className="table-light">
+                        <tr>
+                          <th>Mã đơn</th>
+                          <th>Ngày đặt</th>
+                          <th>Thanh toán</th>
+                          <th>Tổng tiền</th>
+                          <th>Trạng thái</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {customerOrders.map((order) => {
+                          const statusInfo = ORDER_STATUS_LABELS[order.status] || { label: order.status, badge: 'bg-secondary' };
+                          return (
+                            <tr key={order.id || order.orderId}>
+                              <td className="fw-bold">#{order.id || order.orderId}</td>
+                              <td>{order.orderDate || '—'}</td>
+                              <td className="text-uppercase">{order.paymentMethod || '—'}</td>
+                              <td className="fw-semibold text-danger">{(order.total || 0).toLocaleString('vi-VN')} ₫</td>
+                              <td>
+                                <span className={`badge ${statusInfo.badge}`}>{statusInfo.label}</span>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
                   </div>
                 )}
-
-                <div className="row g-3 mb-3">
-                  <div className="col-md-6">
-                    <label className="form-label text-muted fs-7 mb-1">Số điện thoại</label>
-                    <input
-                      type="tel"
-                      value={userFormData.phone}
-                      onChange={(e) => setUserFormData({ ...userFormData, phone: e.target.value })}
-                      className={`form-control ${userFormErrors.phone ? 'is-invalid' : ''}`}
-                    />
-                    {userFormErrors.phone && <span className="invalid-feedback fs-8">{userFormErrors.phone}</span>}
-                  </div>
-                  <div className="col-md-6">
-                    <label className="form-label text-muted fs-7 mb-1">Ngày sinh</label>
-                    <input
-                      type="date"
-                      value={userFormData.dob}
-                      onChange={(e) => setUserFormData({ ...userFormData, dob: e.target.value })}
-                      className={`form-control ${userFormErrors.dob ? 'is-invalid' : ''}`}
-                    />
-                    {userFormErrors.dob && <span className="invalid-feedback fs-8">{userFormErrors.dob}</span>}
-                  </div>
-                </div>
-
-                <div className="row g-3 mb-3">
-                  <div className="col-md-6">
-                    <label className="form-label text-muted fs-7 mb-1">Giới tính</label>
-                    <select
-                      value={userFormData.gender}
-                      onChange={(e) => setUserFormData({ ...userFormData, gender: e.target.value })}
-                      className="form-select"
-                    >
-                      <option value="Nam">Nam</option>
-                      <option value="Nữ">Nữ</option>
-                      <option value="Khác">Khác</option>
-                    </select>
-                  </div>
-                  <div className="col-md-6">
-                    <label className="form-label text-muted fs-7 mb-1">Vai trò</label>
-                    <select
-                      value={userFormData.role}
-                      onChange={(e) => handleRoleChange(e.target.value)}
-                      className="form-select"
-                    >
-                      <option value="CUSTOMER">CUSTOMER (Khách hàng)</option>
-                      <option value="STAFF">STAFF (Nhân viên)</option>
-                      <option value="ADMIN">ADMIN (Quản trị viên)</option>
-                    </select>
-                  </div>
-                </div>
-
-                {/* DYNAMIC PERMISSIONS GRID CHECKBOXES */}
-                <div className="mb-3 border rounded p-3 bg-light">
-                  <label className="form-label text-dark fw-bold fs-7 mb-2 d-block">
-                    Phân quyền chi tiết (Custom Permissions)
-                  </label>
-                  <span className="text-muted d-block mb-3" style={{ fontSize: '0.75rem' }}>
-                    Quyền được tự động điền theo vai trò đã chọn. Bạn có thể tick chọn/bỏ chọn để tinh chỉnh quyền chi tiết riêng cho người dùng này.
-                  </span>
-                  
-                  <div style={{ maxHeight: '250px', overflowY: 'auto' }} className="pe-1">
-                    {Object.entries(groupedPermissions).map(([category, perms]) => (
-                      <div key={category} className="mb-3">
-                        <span className="fw-bold text-primary border-bottom d-block pb-1 mb-2" style={{ fontSize: '0.8rem' }}>{category}</span>
-                        <div className="row g-2">
-                          {perms.map(perm => {
-                            const isChecked = checkedPermissions.includes(perm.id);
-                            return (
-                              <div key={perm.id} className="col-md-6">
-                                <div className="form-check">
-                                  <input
-                                    className="form-check-input"
-                                    type="checkbox"
-                                    id={`perm-check-${perm.id}`}
-                                    checked={isChecked}
-                                    onChange={() => handlePermissionToggle(perm.id)}
-                                  />
-                                  <label 
-                                    className="form-check-label text-dark cursor-pointer fw-medium" 
-                                    htmlFor={`perm-check-${perm.id}`}
-                                    style={{ fontSize: '0.75rem' }}
-                                  >
-                                    {perm.label}
-                                    <span className="text-muted d-block font-monospace" style={{ fontSize: '0.625rem' }}>
-                                      {perm.id}
-                                    </span>
-                                  </label>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="mb-3">
-                  <label className="form-label text-muted fs-7 mb-1">Địa chỉ</label>
-                  <input
-                    type="text"
-                    value={userFormData.address}
-                    onChange={(e) => setUserFormData({ ...userFormData, address: e.target.value })}
-                    className="form-control"
-                  />
-                </div>
-
-                <div className="form-check form-switch mb-1">
-                  <input
-                    className="form-check-input"
-                    type="checkbox"
-                    id="userEnabledSwitch"
-                    checked={userFormData.enabled}
-                    onChange={(e) => setUserFormData({ ...userFormData, enabled: e.target.checked })}
-                  />
-                  <label className="form-check-label text-muted fs-7" htmlFor="userEnabledSwitch">
-                    Kích hoạt tài khoản này
-                  </label>
-                </div>
               </div>
-
-              <div className="card-footer d-flex justify-content-end gap-2 bg-light py-3 border-top px-4">
-                <button type="button" className="btn btn-outline-secondary px-3 py-2 fs-7" onClick={() => setShowUserModal(false)}>
-                  Hủy bỏ
-                </button>
-                <button type="submit" className="btn btn-primary px-4 py-2 fs-7">
-                  Lưu thông tin
+              <div className="modal-footer">
+                <button type="button" className="btn btn-secondary" onClick={() => setSelectedCustomer(null)}>
+                  <X size={14} className="me-1" /> Đóng
                 </button>
               </div>
-            </form>
+            </div>
           </div>
         </div>
       )}

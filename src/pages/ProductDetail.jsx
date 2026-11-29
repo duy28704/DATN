@@ -40,6 +40,7 @@ const ProductDetail = ({ productId, setCurrentPage, onSelectProduct, onBuyNow })
     if (product) {
       setActiveImage(product.image)
       setSelectedConfig(getConfigurations(product)[0])
+      setQuantity(1)
     }
   }, [product])
 
@@ -74,17 +75,46 @@ const ProductDetail = ({ productId, setCurrentPage, onSelectProduct, onBuyNow })
 
   const stock = product.stockQuantity != null ? product.stockQuantity : 50
   const handleQtyChange = (val) => {
-    const newQty = quantity + val
+    const current = parseInt(quantity, 10) || 1
+    const newQty = current + val
     if (newQty >= 1 && newQty <= stock) setQuantity(newQty)
   }
 
+  const handleQtyInputChange = (e) => {
+    const digits = e.target.value.replace(/\D/g, '')
+    if (digits === '') {
+      setQuantity('')
+      return
+    }
+    const parsed = parseInt(digits, 10)
+    if (stock > 0 && parsed > stock) {
+      setQuantity(stock)
+    } else {
+      setQuantity(parsed)
+    }
+  }
+
+  const getValidQuantity = () => {
+    const parsed = parseInt(quantity, 10)
+    if (Number.isNaN(parsed) || parsed < 1) return 1
+    return stock > 0 ? Math.min(parsed, stock) : 1
+  }
+
+  const handleQtyBlur = () => {
+    setQuantity(getValidQuantity())
+  }
+
   const handleAddToCart = () => {
-    addToCart(product, quantity, selectedConfig)
+    const validQty = getValidQuantity()
+    setQuantity(validQty)
+    addToCart(product, validQty, selectedConfig)
   }
 
   const handleBuyNow = () => {
-    addToCart(product, quantity, selectedConfig)
-    if (onBuyNow) {
+    const validQty = getValidQuantity()
+    setQuantity(validQty)
+    const added = addToCart(product, validQty, selectedConfig)
+    if (added && onBuyNow) {
       onBuyNow()
     }
   }
@@ -102,11 +132,6 @@ const ProductDetail = ({ productId, setCurrentPage, onSelectProduct, onBuyNow })
     'brand': {
       '@type': 'Brand',
       'name': 'NEXUS'
-    },
-    'aggregateRating': {
-      '@type': 'AggregateRating',
-      'ratingValue': product.rating.toString(),
-      'reviewCount': product.reviewCount.toString()
     },
     'offers': {
       '@type': 'Offer',
@@ -190,25 +215,9 @@ const ProductDetail = ({ productId, setCurrentPage, onSelectProduct, onBuyNow })
               </span>
 
               {/* Main product heading (H1 SEO) */}
-              <h1 className="fs-2 text-white display-font mb-2 fw-bold" style={{ lineHeight: '1.2' }}>
+              <h1 className="fs-2 text-white display-font mb-3 fw-bold" style={{ lineHeight: '1.2' }}>
                 {product.name}
               </h1>
-
-              {/* Reviews score stars */}
-              <div className="d-flex align-items-center gap-2 mb-4">
-                <div className="d-flex text-warning">
-                  {[...Array(5)].map((_, i) => (
-                    <Star
-                      key={i}
-                      size={14}
-                      fill={i < Math.floor(product.rating) ? 'currentColor' : 'none'}
-                      className={i < Math.floor(product.rating) ? 'text-warning' : 'text-secondary'}
-                    />
-                  ))}
-                </div>
-                <span className="text-white fw-medium fs-7">{product.rating}</span>
-                <span className="text-secondary" style={{ fontSize: '0.8rem' }}>({product.reviewCount} Đánh giá khách hàng)</span>
-              </div>
 
               <div className="fs-3 text-white fw-bold mb-3 display-font">
                 {stock <= 0 ? <span className="text-danger">Hết hàng</span> : formatDisplayPrice(currentPrice)}
@@ -266,17 +275,31 @@ const ProductDetail = ({ productId, setCurrentPage, onSelectProduct, onBuyNow })
               {/* Quantity config */}
               <div className="d-flex align-items-center gap-3 mb-5">
                 <span className="text-secondary fs-7">Số lượng:</span>
-                <div className="d-flex align-items-center border border-secondary rounded" style={{ overflow: 'hidden', width: '120px', height: '40px' }}>
+                <div className="d-flex align-items-center border border-secondary rounded" style={{ overflow: 'hidden', width: '136px', height: '40px' }}>
                   <button
+                    type="button"
                     className="btn btn-link text-white flex-grow-1 h-100 d-flex align-items-center justify-content-center p-0 border-0"
                     onClick={() => handleQtyChange(-1)}
+                    disabled={stock === 0}
                   >
                     <Minus size={14} />
                   </button>
-                  <span className="px-2 text-white fw-bold">{quantity}</span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    aria-label="Số lượng sản phẩm"
+                    value={quantity}
+                    onChange={handleQtyInputChange}
+                    onBlur={handleQtyBlur}
+                    disabled={stock === 0}
+                    className="form-control bg-transparent text-white fw-bold text-center border-0 shadow-none p-0"
+                    style={{ width: '48px', height: '100%' }}
+                  />
                   <button
+                    type="button"
                     className="btn btn-link text-white flex-grow-1 h-100 d-flex align-items-center justify-content-center p-0 border-0"
                     onClick={() => handleQtyChange(1)}
+                    disabled={stock === 0}
                   >
                     <Plus size={14} />
                   </button>
@@ -312,91 +335,43 @@ const ProductDetail = ({ productId, setCurrentPage, onSelectProduct, onBuyNow })
           </div>
         </div>
 
-        {/* Informative specs and reviews tabs section */}
+        {/* Informative specs section */}
         <div className="my-5 pt-4 text-start">
           <div className="d-flex border-bottom border-secondary mb-4">
-            <button
-              className={`btn btn-link text-uppercase text-decoration-none px-3 pb-2 pt-0 border-0 fs-7 fw-bold ${activeTab === 'specs' ? 'text-white' : 'text-secondary'}`}
-              style={{ borderBottom: activeTab === 'specs' ? '2px solid var(--accent-red)' : '2px solid transparent', borderRadius: 0 }}
-              onClick={() => setActiveTab('specs')}
+            <span
+              className="text-uppercase px-3 pb-2 pt-0 fs-7 fw-bold text-white"
+              style={{ borderBottom: '2px solid var(--accent-red)' }}
             >
               Thông số kỹ thuật
-            </button>
-            <button
-              className={`btn btn-link text-uppercase text-decoration-none px-3 pb-2 pt-0 border-0 fs-7 fw-bold ${activeTab === 'reviews' ? 'text-white' : 'text-secondary'}`}
-              style={{ borderBottom: activeTab === 'reviews' ? '2px solid var(--accent-red)' : '2px solid transparent', borderRadius: 0 }}
-              onClick={() => setActiveTab('reviews')}
-            >
-              Đánh giá ({product.reviews.length})
-            </button>
+            </span>
           </div>
 
-          <AnimatePresence mode="wait">
-            {activeTab === 'specs' ? (
-              <motion.div
-                key="specs"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.2 }}
-                className="table-responsive"
-              >
-                {/* 
-                  PHẦN HIỂN THỊ THÔNG SỐ KỸ THUẬT:
-                  Duyệt qua đối tượng `product.specs` (đã được xử lý gom nhóm và dịch nhãn tiếng Việt 
-                  từ `ProductContext.jsx`) để hiển thị dạng bảng thông tin chi tiết cấu hình (như CPU, GPU, 
-                  RAM, kích thước màn hình, độ phân giải,...). Mỗi thuộc tính là một hàng <tr> gồm:
-                  - Cột 1: Tên thông số kỹ thuật (key)
-                  - Cột 2: Giá trị chi tiết tương ứng (value)
-                */}
-                <table className="table table-dark table-striped table-bordered border-secondary" style={{ backgroundColor: 'var(--bg-card)' }}>
-                  <tbody>
-                    {Object.entries(product.specs).map(([key, value]) => (
-                      <tr key={key}>
-                        <td className="fw-semibold text-secondary w-25" style={{ fontSize: '0.9rem' }}>{key}</td>
-                        <td className="text-white" style={{ fontSize: '0.9rem' }}>{value}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </motion.div>
-            ) : (
-              <motion.div
-                key="reviews"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.2 }}
-                className="d-flex flex-column gap-3"
-              >
-                {product.reviews.map((rev, index) => (
-                  <div key={index} className="p-3 rounded" style={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-color)' }}>
-                    <div className="d-flex align-items-center justify-content-between mb-2">
-                      <div className="d-flex align-items-center gap-2">
-                        <div className="bg-secondary rounded-circle d-flex align-items-center justify-content-center text-black font-weight-bold" style={{ width: '32px', height: '32px', fontSize: '0.8rem' }}>
-                          {rev.name.charAt(0)}
-                        </div>
-                        <span className="text-white fw-medium fs-7">{rev.name}</span>
-                      </div>
-                      <div className="d-flex text-warning">
-                        {[...Array(5)].map((_, i) => (
-                          <Star
-                            key={i}
-                            size={12}
-                            fill={i < rev.rating ? 'currentColor' : 'none'}
-                            className={i < rev.rating ? 'text-warning' : 'text-secondary'}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                    <p className="text-secondary mb-0 fs-7" style={{ fontSize: '0.9rem', paddingLeft: '40px' }}>
-                      {rev.comment}
-                    </p>
-                  </div>
+          <motion.div
+            key="specs"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2 }}
+            className="table-responsive"
+          >
+            {/* 
+              PHẦN HIỂN THỊ THÔNG SỐ KỸ THUẬT:
+              Duyệt qua đối tượng `product.specs` (đã được xử lý gom nhóm và dịch nhãn tiếng Việt 
+              từ `ProductContext.jsx`) để hiển thị dạng bảng thông tin chi tiết cấu hình (như CPU, GPU, 
+              RAM, kích thước màn hình, độ phân giải,...). Mỗi thuộc tính là một hàng <tr> gồm:
+              - Cột 1: Tên thông số kỹ thuật (key)
+              - Cột 2: Giá trị chi tiết tương ứng (value)
+            */}
+            <table className="table table-dark table-striped table-bordered border-secondary" style={{ backgroundColor: 'var(--bg-card)' }}>
+              <tbody>
+                {Object.entries(product.specs).map(([key, value]) => (
+                  <tr key={key}>
+                    <td className="fw-semibold text-secondary w-25" style={{ fontSize: '0.9rem' }}>{key}</td>
+                    <td className="text-white" style={{ fontSize: '0.9rem' }}>{value}</td>
+                  </tr>
                 ))}
-              </motion.div>
-            )}
-          </AnimatePresence>
+              </tbody>
+            </table>
+          </motion.div>
         </div>
 
         {/* Related products recommendation row */}
