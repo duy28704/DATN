@@ -33,7 +33,7 @@ const TechBackground = () => {
           vx: (Math.random() - 0.5) * 0.6, // Slow motion
           vy: (Math.random() - 0.5) * 0.6,
           radius: Math.random() * 2 + 1,
-          color: 'rgba(15, 98, 254, 0.4)' // Faint Tech Blue
+          color: 'rgba(79, 70, 229, 0.28)' // Subtle Indigo Violet
         })
       }
     }
@@ -71,7 +71,7 @@ const TechBackground = () => {
             ctx.beginPath()
             ctx.moveTo(p1.x, p1.y)
             ctx.lineTo(p2.x, p2.y)
-            ctx.strokeStyle = `rgba(15, 98, 254, ${alpha})`
+            ctx.strokeStyle = `rgba(79, 70, 229, ${alpha})`
             ctx.lineWidth = 0.8
             ctx.stroke()
           }
@@ -87,7 +87,7 @@ const TechBackground = () => {
             ctx.beginPath()
             ctx.moveTo(p1.x, p1.y)
             ctx.lineTo(mouse.x, mouse.y)
-            ctx.strokeStyle = `rgba(15, 98, 254, ${alpha})`
+            ctx.strokeStyle = `rgba(124, 58, 237, ${alpha})`
             ctx.lineWidth = 0.6
             ctx.stroke()
           }

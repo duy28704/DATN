@@ -1,13 +1,10 @@
 function Footer() {
   return (
-    <footer id="footer"  className="footer">
-        <div  className="copyright">
-          &copy; Copyright <strong><span>NiceAdmin</span></strong>. All Rights Reserved
-        </div>
-        <div  className="credits">
-
-        </div>
-      </footer>
+    <footer id="footer" className="footer">
+      <div className="copyright">
+        &copy; {new Date().getFullYear()} <strong><span>NEXUS Tech Admin Platform</span></strong>. Hệ thống quản trị bán hàng & kho laptop.
+      </div>
+    </footer>
   )
 }
 

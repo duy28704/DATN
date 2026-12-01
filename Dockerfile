@@ -9,12 +9,10 @@ RUN npm install
 # Copy source files
 COPY . .
 
-# Set environment argument during build
-ARG VITE_API_URL
-ENV VITE_API_URL=$VITE_API_URL
-
-# Build assets
-RUN npm run build
+# Set environment arguments during build (written to .env.production.local to override .env)
+ARG VITE_API_URL=""
+ARG VITE_CLOUDFLARE_TURNSTILE_SITE_KEY="0x4AAAAAADwNsSvJ_osyapea"
+RUN printf "VITE_API_URL=%s\nVITE_CLOUDFLARE_TURNSTILE_SITE_KEY=%s\n" "$VITE_API_URL" "$VITE_CLOUDFLARE_TURNSTILE_SITE_KEY" > .env.production.local && npm run build
 
 # Stage 2: Host via Nginx
 FROM nginx:1.25-alpine

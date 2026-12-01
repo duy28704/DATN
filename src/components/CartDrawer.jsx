@@ -4,8 +4,7 @@ import { AuthContext } from '../context/AuthContext'
 import { ProductContext } from '../context/ProductContext'
 import { apiService, validators } from '../services/api'
 import { useToast } from '../context/ToastContext'
-import { X, Plus, Minus, Trash2, ShieldCheck, ShoppingBag, ArrowRight, Truck, QrCode, Loader2, ExternalLink } from 'lucide-react'
-import { QRCodeSVG } from 'qrcode.react'
+import { X, Plus, Minus, Trash2, ShieldCheck, ShoppingBag, ArrowRight, Truck, QrCode, Loader2 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 
 const CartItemQuantityInput = ({ quantity, onCommit }) => {
@@ -155,9 +154,8 @@ const CartDrawer = ({ isOpen, onClose, setCurrentPage, initialStep = 'cart' }) =
       }
       if (resultOrder && resultOrder.paymentUrl) {
         clearCart()
-        setPlacedOrder(resultOrder)
-        setCheckoutStep('vnpay_qr')
-        showToast({ type: 'success', title: 'Đã tạo mã QR VNPAY', message: 'Quét mã QR hoặc nhấn mở cổng VNPAY để hoàn tất thanh toán.' })
+        showToast({ type: 'info', title: 'Đang chuyển hướng VNPAY', message: 'Hệ thống đang mở cổng thanh toán VNPAY...' })
+        window.location.href = resultOrder.paymentUrl
         return
       }
       setPlacedOrder(resultOrder)
@@ -186,11 +184,11 @@ const CartDrawer = ({ isOpen, onClose, setCurrentPage, initialStep = 'cart' }) =
       {/* Backdrop */}
       <motion.div
         initial={{ opacity: 0 }}
-        animate={{ opacity: 0.7 }}
+        animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         onClick={onClose}
-        className="position-absolute top-0 start-0 w-100 h-100 bg-black"
-        style={{ cursor: 'pointer' }}
+        className="position-absolute top-0 start-0 w-100 h-100"
+        style={{ cursor: 'pointer', backgroundColor: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(3px)' }}
       />
 
       {/* Slide-out Drawer Panel */}
@@ -198,18 +196,23 @@ const CartDrawer = ({ isOpen, onClose, setCurrentPage, initialStep = 'cart' }) =
         initial={{ x: '100%' }}
         animate={{ x: 0 }}
         exit={{ x: '100%' }}
-        transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-        className="position-relative h-100 glass-panel d-flex flex-column text-white shadow-lg"
-        style={{ width: '100%', maxWidth: '480px', backgroundColor: 'var(--bg-secondary)', borderLeft: '1px solid var(--border-color)' }}
+        transition={{ type: 'spring', damping: 26, stiffness: 220 }}
+        className="position-relative h-100 d-flex flex-column shadow-lg"
+        style={{ width: '100%', maxWidth: '480px', backgroundColor: '#ffffff', borderLeft: '1px solid var(--border-color)' }}
       >
         {/* Drawer Header */}
-        <div className="p-4 d-flex align-items-center justify-content-between" style={{ borderBottom: '1px solid var(--border-color)' }}>
+        <div className="p-4 d-flex align-items-center justify-content-between bg-white" style={{ borderBottom: '1px solid var(--border-color)' }}>
           <div className="d-flex align-items-center gap-2">
-            <ShoppingBag size={20} className="text-danger" />
-            <h2 className="fs-5 mb-0 text-uppercase tracking-wider display-font">Giỏ Hàng</h2>
+            <div
+              className="d-flex align-items-center justify-content-center rounded-3"
+              style={{ width: '34px', height: '34px', backgroundColor: 'var(--accent-soft)', color: 'var(--accent-primary)' }}
+            >
+              <ShoppingBag size={18} />
+            </div>
+            <h2 className="fs-5 mb-0 fw-bold display-font" style={{ color: 'var(--text-primary)' }}>Giỏ Hàng</h2>
           </div>
-          <button className="btn btn-link text-white p-0 border-0" onClick={onClose} aria-label="Đóng giỏ hàng">
-            <X size={22} />
+          <button className="nx-icon-btn" onClick={onClose} aria-label="Đóng giỏ hàng">
+            <X size={20} />
           </button>
         </div>
 
@@ -231,19 +234,19 @@ const CartDrawer = ({ isOpen, onClose, setCurrentPage, initialStep = 'cart' }) =
               ) : (
                 <div className="d-flex flex-column gap-4">
                   {cartItems.map((item) => (
-                    <div key={`${item.id}-${item.configuration}`} className="d-flex gap-3 align-items-start pb-3" style={{ borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
-                      <div className="p-2 bg-black rounded" style={{ width: '70px', height: '70px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <div key={`${item.id}-${item.configuration}`} className="d-flex gap-3 align-items-start pb-3" style={{ borderBottom: '1px solid var(--border-color)' }}>
+                      <div className="p-2 rounded-3 border flex-shrink-0" style={{ width: '72px', height: '72px', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#f8fafc', borderColor: 'var(--border-color)' }}>
                         <img src={item.image} alt={item.name} className="img-fluid" style={{ maxHeight: '100%', objectFit: 'contain' }} />
                       </div>
                       <div className="flex-grow-1">
-                        <h3 className="fs-7 text-white fw-semibold mb-1 display-font" style={{ fontSize: '0.9rem' }}>{item.name}</h3>
-                        <p className="fs-8 text-danger mb-2" style={{ fontSize: '0.75rem' }}>Cấu hình: {item.configuration}</p>
+                        <h3 className="fs-7 fw-semibold mb-1 display-font" style={{ fontSize: '0.9rem', color: 'var(--text-primary)' }}>{item.name}</h3>
+                        <p className="fs-8 mb-2 fw-medium" style={{ fontSize: '0.75rem', color: 'var(--accent-primary)' }}>Cấu hình: {item.configuration}</p>
 
                         <div className="d-flex align-items-center justify-content-between">
                           {/* Quantity selector */}
-                          <div className="d-flex align-items-center border border-secondary rounded" style={{ overflow: 'hidden' }}>
+                          <div className="d-flex align-items-center border rounded-3 bg-white" style={{ overflow: 'hidden', borderColor: 'var(--border-color-strong)' }}>
                             <button
-                              className="btn btn-sm text-white px-2 py-0 border-0"
+                              className="btn btn-sm px-2 py-1 border-0 text-dark"
                               onClick={() => updateQuantity(item.id, item.configuration, -1)}
                             >
                               <Minus size={12} />
@@ -253,7 +256,7 @@ const CartDrawer = ({ isOpen, onClose, setCurrentPage, initialStep = 'cart' }) =
                               onCommit={(qty) => setItemQuantity(item.id, item.configuration, qty)}
                             />
                             <button
-                              className="btn btn-sm text-white px-2 py-0 border-0"
+                              className="btn btn-sm px-2 py-1 border-0 text-dark"
                               onClick={() => updateQuantity(item.id, item.configuration, 1)}
                             >
                               <Plus size={12} />
@@ -261,7 +264,7 @@ const CartDrawer = ({ isOpen, onClose, setCurrentPage, initialStep = 'cart' }) =
                           </div>
 
                           {/* Price */}
-                          <span className="fs-7 fw-bold display-font">{(item.price * item.quantity).toLocaleString('vi-VN')} ₫</span>
+                          <span className="fs-7 fw-bold display-font" style={{ color: 'var(--text-primary)' }}>{(item.price * item.quantity).toLocaleString('vi-VN')} ₫</span>
                         </div>
                       </div>
 
@@ -281,7 +284,7 @@ const CartDrawer = ({ isOpen, onClose, setCurrentPage, initialStep = 'cart' }) =
 
             {/* Cart Footer Summary */}
             {cartItems.length > 0 && (
-              <div className="p-4" style={{ backgroundColor: 'rgba(0,0,0,0.2)', borderTop: '1px solid var(--border-color)' }}>
+              <div className="p-4" style={{ backgroundColor: '#f8fafc', borderTop: '1px solid var(--border-color)' }}>
                 <div className="d-flex justify-content-between mb-2">
                   <span className="text-secondary fs-7">Tạm tính:</span>
                   <span className="text-white fw-medium display-font">{cartSubtotal.toLocaleString('vi-VN')} ₫</span>
@@ -395,8 +398,12 @@ const CartDrawer = ({ isOpen, onClose, setCurrentPage, initialStep = 'cart' }) =
                 <div className="d-flex flex-column gap-2">
                   {/* Option 1: COD */}
                   <label
-                    className={`p-3 rounded border text-start cursor-pointer d-flex flex-column transition-smooth ${paymentMethod === 'cod' ? 'border-danger bg-danger bg-opacity-5' : 'border-secondary'}`}
-                    style={{ cursor: 'pointer' }}
+                    className="p-3 rounded-3 border text-start cursor-pointer d-flex flex-column transition-smooth"
+                    style={{
+                      cursor: 'pointer',
+                      borderColor: paymentMethod === 'cod' ? 'var(--accent-primary)' : 'var(--border-color)',
+                      backgroundColor: paymentMethod === 'cod' ? 'var(--accent-soft)' : '#ffffff'
+                    }}
                   >
                     <div className="d-flex align-items-center justify-content-between">
                       <div className="d-flex align-items-center gap-2">
@@ -406,14 +413,14 @@ const CartDrawer = ({ isOpen, onClose, setCurrentPage, initialStep = 'cart' }) =
                           checked={paymentMethod === 'cod'}
                           onChange={() => setPaymentMethod('cod')}
                           className="form-check-input"
-                          style={{ accentColor: 'var(--accent-red)' }}
+                          style={{ accentColor: 'var(--accent-primary)' }}
                         />
-                        <span className="fs-7 fw-medium text-white">Thanh toán khi nhận hàng (COD)</span>
+                        <span className="fs-7 fw-medium text-dark">Thanh toán khi nhận hàng (COD)</span>
                       </div>
                       <Truck size={18} className="text-secondary" />
                     </div>
                     {paymentMethod === 'cod' && (
-                      <p className="text-muted fs-8 mt-2 mb-0" style={{ fontSize: '0.75rem' }}>
+                      <p className="text-secondary fs-8 mt-2 mb-0" style={{ fontSize: '0.75rem' }}>
                         Quý khách sẽ thanh toán tiền mặt trực tiếp cho nhân viên giao hàng sau khi kiểm tra sản phẩm.
                       </p>
                     )}
@@ -421,8 +428,12 @@ const CartDrawer = ({ isOpen, onClose, setCurrentPage, initialStep = 'cart' }) =
 
                   {/* Option 2: VNPAY QR */}
                   <label
-                    className={`p-3 rounded border text-start cursor-pointer d-flex flex-column transition-smooth ${paymentMethod === 'vnpay' ? 'border-danger bg-danger bg-opacity-5' : 'border-secondary'}`}
-                    style={{ cursor: 'pointer' }}
+                    className="p-3 rounded-3 border text-start cursor-pointer d-flex flex-column transition-smooth"
+                    style={{
+                      cursor: 'pointer',
+                      borderColor: paymentMethod === 'vnpay' ? 'var(--accent-primary)' : 'var(--border-color)',
+                      backgroundColor: paymentMethod === 'vnpay' ? 'var(--accent-soft)' : '#ffffff'
+                    }}
                   >
                     <div className="d-flex align-items-center justify-content-between">
                       <div className="d-flex align-items-center gap-2">
@@ -432,22 +443,22 @@ const CartDrawer = ({ isOpen, onClose, setCurrentPage, initialStep = 'cart' }) =
                           checked={paymentMethod === 'vnpay'}
                           onChange={() => setPaymentMethod('vnpay')}
                           className="form-check-input"
-                          style={{ accentColor: 'var(--accent-red)' }}
+                          style={{ accentColor: 'var(--accent-primary)' }}
                         />
-                        <span className="fs-7 fw-medium text-white">Thanh toán qua VNPAY QR</span>
+                        <span className="fs-7 fw-medium text-dark">Thanh toán qua VNPAY QR</span>
                       </div>
 
                       <div className="d-flex align-items-center gap-2">
                         <QrCode size={18} className="text-secondary" />
                         <span className="fw-bold fs-7 display-font" style={{ letterSpacing: '0.5px' }}>
-                          <span className="text-primary">VN</span><span className="text-danger">PAY</span>
+                          <span style={{ color: '#005baa' }}>VN</span><span style={{ color: '#e11d48' }}>PAY</span>
                         </span>
                       </div>
                     </div>
 
                     {paymentMethod === 'vnpay' && (
-                      <p className="text-muted fs-8 mt-2 mb-0" style={{ fontSize: '0.75rem' }}>
-                        Hệ thống sẽ hiển thị mã QR VNPAY để bạn quét mã thanh toán hoặc mở cổng VNPAY-QR.
+                      <p className="text-secondary fs-8 mt-2 mb-0" style={{ fontSize: '0.75rem' }}>
+                        Hệ thống sẽ chuyển thẳng sang cổng thanh toán VNPAY (hỗ trợ VNPAY-QR, thẻ ATM nội địa & thẻ quốc tế).
                       </p>
                     )}
                   </label>
@@ -487,70 +498,11 @@ const CartDrawer = ({ isOpen, onClose, setCurrentPage, initialStep = 'cart' }) =
           </div>
         )}
 
-        {/* Step 2.5: VNPAY QR Code Payment */}
-        {checkoutStep === 'vnpay_qr' && placedOrder && placedOrder.paymentUrl && (
-          <div className="flex-grow-1 overflow-auto p-4 d-flex flex-column align-items-center justify-content-center text-center gap-3">
-            <div className="d-flex align-items-center gap-2">
-              <QrCode size={22} className="text-danger" />
-              <h3 className="fs-5 text-white mb-0 display-font">QUÉT MÃ QR VNPAY</h3>
-            </div>
-            <p className="text-secondary fs-8 mb-0" style={{ maxWidth: '340px' }}>
-              Quét mã QR bên dưới bằng điện thoại hoặc ứng dụng hỗ trợ để mở trang thanh toán VNPAY-QR cho đơn hàng <span className="text-white fw-bold">#{placedOrder.id || placedOrder.orderId}</span>.
-            </p>
-
-            <div className="p-3 bg-white rounded shadow-sm d-inline-flex align-items-center justify-content-center">
-              <QRCodeSVG
-                value={placedOrder.paymentUrl}
-                size={210}
-                level="M"
-                includeMargin
-              />
-            </div>
-
-            <div className="w-100 p-3 rounded bg-black text-start" style={{ border: '1px solid var(--border-color)', fontSize: '0.85rem' }}>
-              <div className="d-flex justify-content-between mb-1">
-                <span className="text-secondary">Mã đơn hàng:</span>
-                <span className="text-white fw-bold display-font">#{placedOrder.id || placedOrder.orderId}</span>
-              </div>
-              <div className="d-flex justify-content-between mb-1">
-                <span className="text-secondary">Số tiền thanh toán:</span>
-                <span className="text-danger fw-bold display-font">{(placedOrder.total || 0).toLocaleString('vi-VN')} ₫</span>
-              </div>
-              <p className="text-muted mb-0 mt-2" style={{ fontSize: '0.75rem' }}>
-                * Giao dịch VNPAY có hiệu lực trong vòng 15 phút kể từ lúc khởi tạo.
-              </p>
-            </div>
-
-            <div className="w-100 d-flex flex-column gap-2 mt-1">
-              <button
-                type="button"
-                className="btn btn-danger w-100 py-3 glow-btn d-flex align-items-center justify-content-center gap-2 fw-bold"
-                onClick={() => {
-                  window.location.href = placedOrder.paymentUrl
-                }}
-              >
-                <ExternalLink size={16} /> Mở Cổng Thanh Toán VNPAY-QR
-              </button>
-              <button
-                type="button"
-                className="btn btn-outline-secondary w-100 py-2 fs-7 text-white"
-                style={{ borderColor: 'var(--border-color)' }}
-                onClick={() => {
-                  handleSuccessClose()
-                  if (setCurrentPage) setCurrentPage('profile')
-                }}
-              >
-                Đóng & Xem Đơn Hàng
-              </button>
-            </div>
-          </div>
-        )}
-
         {/* Step 3: Success Confirmation Receipt Page */}
         {checkoutStep === 'success' && placedOrder && (
           <div className="flex-grow-1 p-4 d-flex flex-column align-items-center justify-content-center text-center gap-4">
-            <div className="p-3 bg-danger rounded-circle bg-opacity-10 d-inline-flex" style={{ color: 'var(--accent-red)' }}>
-              <ShieldCheck size={64} className="pulse-glow-element" />
+            <div className="p-3 rounded-circle d-inline-flex" style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-primary)' }}>
+              <ShieldCheck size={56} className="pulse-glow-element" />
             </div>
             <div>
               <h3 className="fs-4 text-white mb-2 display-font">ĐẶT HÀNG THÀNH CÔNG!</h3>

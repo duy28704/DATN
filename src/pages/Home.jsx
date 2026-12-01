@@ -2,29 +2,56 @@ import { useContext, useState, useEffect } from 'react'
 import { ProductContext } from '../context/ProductContext'
 import ProductCard from '../components/ProductCard'
 import SEO from '../components/SEO'
-import TechBackground from '../components/TechBackground'
-import { ShieldCheck, Truck, Headphones, ChevronRight, Cpu, Laptop, Palette, ArrowLeft, ArrowRight } from 'lucide-react'
+import {
+  ShieldCheck,
+  Truck,
+  Headphones,
+  ChevronRight,
+  Cpu,
+  Laptop,
+  Palette,
+  ArrowLeft,
+  ArrowRight,
+  Sparkles,
+  Flame,
+  CreditCard,
+  Tag
+} from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import bannerImg from '../assets/laptop_gaming.png'
 import laptopOfficeImg from '../assets/laptop_office.png'
 import laptopGraphicsImg from '../assets/laptop_graphics.png'
+
+const BRANDS = ['ASUS', 'Lenovo', 'Dell', 'HP', 'Acer', 'MSI', 'Apple']
 
 const Home = ({ setCurrentPage, onSelectProduct }) => {
   const { products, categories } = useContext(ProductContext)
   const [activeHeroAd, setActiveHeroAd] = useState(0)
   const [adDirection, setAdDirection] = useState(1)
 
-  // Show 3 featured premium laptops (Hot tag or high price)
-  const featuredProducts = products
-    .filter(p => p.tag === 'Hot' || p.price >= 30000000)
-    .slice(0, 3)
+  const dynamicCategories = (categories || []).filter(c => c.id !== 'all')
 
-  // Show 4 products on sale (price < 20,000,000 or Sale tag)
-  const saleProducts = products
-    .filter(p => p.tag === 'Sale' || p.price < 20000000)
-    .slice(0, 4)
+  // Featured & Sale products (up to 4 or 8 items for full e-commerce grid)
+  const featuredProducts = (products.filter(p => p.tag === 'Hot' || p.price >= 25000000).length > 0
+    ? products.filter(p => p.tag === 'Hot' || p.price >= 25000000)
+    : products
+  ).slice(0, 8)
 
-  // Auto-play horizontal ads carousel every 5.5 seconds
+  const saleProducts = (products.filter(p => p.tag === 'Sale' || p.price < 22000000).length > 0
+    ? products.filter(p => p.tag === 'Sale' || p.price < 22000000)
+    : products
+  ).slice(0, 4)
+
+  // Top 2 categories by product count for category showcase sections
+  const categorySections = dynamicCategories
+    .map(cat => ({
+      ...cat,
+      items: products.filter(p => p.category === cat.id).slice(0, 4)
+    }))
+    .filter(sec => sec.items.length > 0)
+    .slice(0, 2)
+
+  // Auto-play hero slider
   useEffect(() => {
     const timer = setInterval(() => {
       setAdDirection(1)
@@ -33,7 +60,6 @@ const Home = ({ setCurrentPage, onSelectProduct }) => {
     return () => clearInterval(timer)
   }, [])
 
-  // JSON-LD structured schema for Home
   const websiteSchema = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
@@ -47,416 +73,425 @@ const Home = ({ setCurrentPage, onSelectProduct }) => {
     }
   }
 
-  const handleShopRedirect = (category = 'all') => {
-    if (category === 'all') {
-      setCurrentPage('shop')
-    } else {
-      setCurrentPage(`shop?cat=${category}`)
-    }
+  const navigateShop = (query = '') => {
+    setCurrentPage(query ? `shop?${query}` : 'shop')
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const handleNextAd = () => {
-    setAdDirection(1)
-    setActiveHeroAd(prev => (prev + 1) % 3)
-  }
-
-  const handlePrevAd = () => {
-    setAdDirection(-1)
-    setActiveHeroAd(prev => (prev - 1 + 3) % 3)
-  }
-
-  const scrollToSection = (id) => {
-    const element = document.getElementById(id)
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' })
-    }
-  }
-
-  // 3 Horizontal Advertisement Banners for Hero Slider
   const adBanners = [
     {
       id: 0,
-      tagline: 'NEXUS SYSTEM 2026',
-      titleFirst: 'Laptop Thế Hệ Mới',
-      titleMiddle: 'Tích Hợp',
-      titleGradient: 'Trí Tuệ Nhân Tạo',
-      titleLast: 'Kiến Tạo Tương Lai.',
-      description: 'Trải nghiệm hiệu năng vượt trội từ các dòng Laptop cao cấp nhất thế giới. Thiết kế tối giản tinh xảo, bộ xử lý NPU thông minh và màn hình OLED sắc nét.',
-      buttonPrimary: 'Mua sắm ngay',
-      buttonSecondary: 'Khám phá ưu đãi',
+      tagline: 'LAPTOP AI THẾ HỆ MỚI 2026',
+      title: 'Hiệu Năng Đột Phá Với NPU Thông Minh',
+      desc: 'Intel Core Ultra, AMD Ryzen AI & Apple M-Series. Màn hình OLED chuẩn màu, mỏng nhẹ vượt trội.',
+      cta: 'Khám phá ngay',
       image: laptopGraphicsImg,
-      targetCat: 'all'
+      query: ''
     },
     {
       id: 1,
-      tagline: 'RTX 40 SERIES - GAME ON',
-      titleFirst: 'Laptop Gaming Cao Cấp',
-      titleMiddle: 'Đồ Họa',
-      titleGradient: 'Card Rời Cực Khủng',
-      titleLast: 'Chiến Game Mượt Mà.',
-      description: 'Chinh phục mọi tựa game AAA nặng nhất với hiệu năng xử lý đồ họa Ray Tracing đỉnh cao, hệ thống tản nhiệt buồng hơi vượt trội và màn hình tần số quét 240Hz.',
-      buttonPrimary: 'Xem Dòng Gaming',
-      buttonSecondary: 'Tại sao chọn chúng tôi',
+      tagline: 'GAMING RTX SERIES · CHIẾN GAME CỰC ĐỈNH',
+      title: 'Laptop Gaming Card Rời Siêu Khủng',
+      desc: 'Tản nhiệt buồng hơi, màn hình 165Hz–240Hz mượt mà. Chinh phục mọi tựa game AAA và đồ họa 3D.',
+      cta: 'Xem Laptop Gaming',
       image: bannerImg,
-      targetCat: 'gaming'
+      query: 'cat=Laptop Gaming'
     },
     {
       id: 2,
-      tagline: 'SIÊU KHUYẾN MÃI HÈ',
-      titleFirst: 'Học Tập Bứt Phá',
-      titleMiddle: 'Đồng Hành HSSV',
-      titleGradient: 'Giảm Ngay 30%',
-      titleLast: 'Giao Hàng Miễn Phí.',
-      description: 'Trang bị ngay các dòng Laptop văn phòng mỏng nhẹ sang trọng, dung lượng pin bền bỉ, hỗ trợ tối đa học tập và làm việc cùng quà tặng balo cao cấp.',
-      buttonPrimary: 'Xem Laptop Văn Phòng',
-      buttonSecondary: 'Hỗ trợ kỹ thuật 24/7',
+      tagline: 'BACK TO SCHOOL & VĂN PHÒNG',
+      title: 'Laptop Mỏng Nhẹ · Giá Tốt Cho HSSV',
+      desc: 'Pin bền bỉ cả ngày, thiết kế sang trọng, bảo hành chính hãng 24 tháng lỗi 1 đổi 1.',
+      cta: 'Xem Laptop Văn Phòng',
       image: laptopOfficeImg,
-      targetCat: 'vanphong'
+      query: 'cat=Laptop Văn phòng'
     }
   ]
 
-  // Horizontal ad transition variants
-  const adVariants = {
-    enter: (dir) => ({
-      x: dir > 0 ? 200 : -200,
-      opacity: 0
-    }),
-    center: {
-      x: 0,
-      opacity: 1
-    },
-    exit: (dir) => ({
-      x: dir < 0 ? 200 : -200,
-      opacity: 0
-    })
-  }
+  const currentAd = adBanners[activeHeroAd]
 
-  const renderHeroSlide = () => {
-    const currentAd = adBanners[activeHeroAd]
-    return (
-      <div className="py-5 position-relative overflow-hidden w-100" style={{ minHeight: '70vh', display: 'flex', alignItems: 'center' }}>
-        <div className="container px-2 px-md-4">
-          <AnimatePresence mode="wait" custom={adDirection}>
-            <motion.div
-              key={activeHeroAd}
-              custom={adDirection}
-              variants={adVariants}
-              initial="enter"
-              animate="center"
-              exit="exit"
-              transition={{ duration: 0.4, ease: 'easeInOut' }}
-              className="row align-items-center g-5"
-            >
-              <div className="col-12 col-lg-6 text-start">
-                <div>
-                  <span 
-                    className="badge mb-2 text-uppercase fw-bold" 
-                    style={{ 
-                      fontSize: '0.7rem', 
-                      letterSpacing: '0.12em', 
-                      backgroundColor: 'var(--accent-red-dim)', 
-                      color: 'var(--accent-red)',
-                      padding: '6px 12px',
-                      borderRadius: '4px'
-                    }}
-                  >
-                    {currentAd.tagline}
-                  </span>
-                  <h1 className="hero-title fw-bold display-font mt-2" style={{ color: 'var(--text-primary)', fontSize: '2.5rem', lineHeight: '1.2' }}>
-                    {currentAd.titleFirst} <br />
-                    {currentAd.titleMiddle} <span className="text-gradient">{currentAd.titleGradient}</span> <br />
-                    {currentAd.titleLast}
-                  </h1>
-                  <p className="hero-description text-secondary mt-3" style={{ fontSize: '0.95rem', lineHeight: '1.6' }}>
-                    {currentAd.description}
-                  </p>
-                  <div className="d-flex flex-wrap gap-3 mt-4">
-                    <button 
-                      className="btn btn-danger glow-btn btn-sm py-2.5 px-4"
-                      onClick={() => handleShopRedirect(currentAd.targetCat)}
-                    >
-                      {currentAd.buttonPrimary}
-                    </button>
-                    <button 
-                      className="btn btn-outline-secondary outline-btn btn-sm py-2.5 px-4"
-                      onClick={() => {
-                        if (currentAd.buttonSecondary.includes('chọn') || currentAd.buttonSecondary.includes('24/7')) {
-                          scrollToSection('commitments-section')
-                        } else {
-                          scrollToSection('sale-section')
-                        }
-                      }}
-                    >
-                      {currentAd.buttonSecondary}
-                    </button>
-                  </div>
-                </div>
-              </div>
-              
-              <div className="col-12 col-lg-6 d-flex justify-content-center align-items-center position-relative">
-                <div className="position-absolute translate-middle-y start-50 top-50 rounded-circle" style={{ width: '420px', height: '420px', background: 'radial-gradient(circle, rgba(15,98,254,0.06) 0%, rgba(0,0,0,0) 70%)', zIndex: 0 }} />
-                
-                <motion.div 
-                  animate={{ y: [0, -12, 0] }}
-                  transition={{ repeat: Infinity, duration: 6, ease: 'easeInOut' }}
-                  style={{ zIndex: 1 }}
-                  className="w-100 max-w-400 d-flex justify-content-center"
-                >
-                  <img 
-                    src={currentAd.image} 
-                    alt={currentAd.titleFirst} 
-                    className="img-fluid"
-                    style={{ maxHeight: '290px', filter: 'drop-shadow(0 12px 25px rgba(15,98,254,0.12))', objectFit: 'contain' }}
-                  />
-                </motion.div>
-              </div>
-            </motion.div>
-          </AnimatePresence>
-          
-          {/* Ad slider navigation and indicator dots */}
-          <div className="d-flex align-items-center justify-content-start gap-2 mt-4 pt-2">
-            <button 
-              className="btn btn-sm btn-outline-secondary rounded-circle p-0 d-flex align-items-center justify-content-center"
-              style={{ width: '32px', height: '32px' }}
-              onClick={handlePrevAd}
-              aria-label="Previous Ad"
-            >
-              <ArrowLeft size={14} />
-            </button>
-            <div className="d-flex align-items-center gap-1.5 mx-2">
-              {adBanners.map((_, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => {
-                    setAdDirection(idx > activeHeroAd ? 1 : -1)
-                    setActiveHeroAd(idx)
-                  }}
-                  className="btn p-0 rounded-circle border-0"
-                  style={{
-                    width: '8px',
-                    height: '8px',
-                    backgroundColor: activeHeroAd === idx ? 'var(--accent-red)' : '#cbd5e1',
-                    boxShadow: activeHeroAd === idx ? '0 0 6px var(--accent-red-glow)' : 'none',
-                    transition: 'all 0.3s ease'
-                  }}
-                  aria-label={`Go to Advertisement ${idx + 1}`}
-                />
-              ))}
-            </div>
-            <button 
-              className="btn btn-sm btn-outline-secondary rounded-circle p-0 d-flex align-items-center justify-content-center"
-              style={{ width: '32px', height: '32px' }}
-              onClick={handleNextAd}
-              aria-label="Next Ad"
-            >
-              <ArrowRight size={14} />
-            </button>
-          </div>
-        </div>
-      </div>
-    )
+  const adVariants = {
+    enter: (dir) => ({ x: dir > 0 ? 80 : -80, opacity: 0 }),
+    center: { x: 0, opacity: 1 },
+    exit: (dir) => ({ x: dir < 0 ? 80 : -80, opacity: 0 })
   }
 
   return (
     <>
-      <SEO 
-        title="Trang Chủ | NEXUS Tech" 
-        description="Chào mừng bạn đến với NEXUS Tech. Chúng tôi cung cấp các sản phẩm Laptop Gaming, Laptop Văn phòng, Laptop Đồ họa chính hãng cao cấp."
-        keywords="laptop, laptop gaming, laptop van phong, laptop do hoa, laptop asus, msi, dell, lenovo, hp, macbook, nexus tech"
+      <SEO
+        title="Trang Chủ | NEXUS Tech - Hệ Thống Laptop Chính Hãng"
+        description="Mua laptop Gaming, Văn phòng, Đồ họa chính hãng tại NEXUS Tech. Bộ lọc cấu hình chuyên sâu và Trợ lý AI so sánh chọn mua."
+        keywords="laptop, laptop gaming, laptop van phong, laptop do hoa, nexus tech, asus, lenovo, dell, hp, macbook"
         schema={websiteSchema}
       />
 
-      <div className="position-relative overflow-hidden w-100" style={{ backgroundColor: 'var(--bg-primary)' }}>
-        {/* Animated canvas tech mesh background */}
-        <TechBackground />
+      <div className="w-100 py-3 py-md-4" style={{ backgroundColor: 'var(--bg-primary)' }}>
+        <div className="container-xl px-3 px-md-4">
 
-        {/* Section 0: Hero Advertisement Banner Carousel */}
-        <div className="position-relative" style={{ zIndex: 5 }}>
-          {renderHeroSlide()}
-        </div>
+          {/* KHỐI 1: BỐ CỤC 3 CỘT CHUẨN PHONG VŨ / GEARVN */}
+          <div className="row g-3 align-items-stretch mb-3">
+            {/* Cột trái: Menu danh mục dọc */}
+            <div className="col-lg-3 d-none d-lg-block">
+              <div className="pv-cat-menu d-flex flex-column justify-content-between">
+                <div>
+                  <div className="px-2 py-2 text-uppercase fw-bold text-muted" style={{ fontSize: '0.7rem', letterSpacing: '0.07em' }}>
+                    Danh mục Laptop
+                  </div>
+                  <button type="button" className="pv-cat-item fw-semibold" onClick={() => navigateShop('')}>
+                    <span className="d-flex align-items-center gap-2">
+                      <Laptop size={16} style={{ color: 'var(--accent-primary)' }} /> Tất cả Laptop
+                    </span>
+                    <ChevronRight size={14} className="text-muted" />
+                  </button>
+                  {dynamicCategories.map((cat, idx) => {
+                    const Icon = idx % 3 === 0 ? Cpu : idx % 3 === 1 ? Laptop : Palette
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        className="pv-cat-item"
+                        onClick={() => navigateShop(`cat=${encodeURIComponent(cat.id)}`)}
+                      >
+                        <span className="d-flex align-items-center gap-2 text-truncate">
+                          <Icon size={15} className="text-secondary flex-shrink-0" />
+                          <span className="text-truncate">{cat.name}</span>
+                        </span>
+                        <ChevronRight size={14} className="text-muted flex-shrink-0" />
+                      </button>
+                    )
+                  })}
 
-        {/* Section 1: Commitments ("Tại sao chọn chúng tôi?") */}
-        <section 
-          id="commitments-section" 
-          className="py-5 position-relative" 
-          style={{ 
-            zIndex: 5, 
-            backgroundColor: '#ffffff', 
-            borderTop: '1px solid var(--border-color)', 
-            borderBottom: '1px solid var(--border-color)' 
-          }}
-        >
-          <motion.div 
-            className="container px-4 px-md-5"
-            initial={{ opacity: 0, y: 40 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.15 }}
-            transition={{ duration: 0.6, ease: 'easeOut' }}
-          >
-            <div className="text-center mb-5">
-              <span className="text-danger text-uppercase fw-bold tracking-widest fs-8 mb-2 d-block" style={{ letterSpacing: '0.15em', fontSize: '0.75rem', color: 'var(--accent-red)' }}>
-                NEXUS COMMITMENT
-              </span>
-              <h2 className="fs-2 display-font text-dark mb-0" style={{ fontWeight: '700' }}>Tại Sao Chọn Chúng Tôi?</h2>
-            </div>
-            <div className="row g-4">
-              <div className="col-12 col-md-4">
-                <div className="p-4 rounded-4 h-100 text-start d-flex flex-column gap-3 shadow-sm border" style={{ backgroundColor: '#f8fafc', borderColor: 'var(--border-color)' }}>
-                  <div className="text-primary" style={{ color: 'var(--accent-red)' }}><Truck size={32} /></div>
-                  <h3 className="fs-5 display-font mb-0 text-dark" style={{ fontWeight: '600' }}>Giao Hàng Miễn Phí</h3>
-                  <p className="fs-7 text-secondary mb-0" style={{ lineHeight: '1.6' }}>
-                    Hỗ trợ giao hàng hỏa tốc hoàn toàn miễn phí trên toàn quốc cho tất cả các đơn hàng trị giá từ 15.000.000 ₫.
-                  </p>
+                  <div className="my-2" style={{ borderTop: '1px solid var(--border-color)' }}></div>
+                  <div className="px-2 py-1 text-uppercase fw-bold text-muted" style={{ fontSize: '0.7rem', letterSpacing: '0.07em' }}>
+                    Theo tầm giá
+                  </div>
+                  <button type="button" className="pv-cat-item" onClick={() => navigateShop('price=under15m')}>
+                    <span className="d-flex align-items-center gap-2"><Tag size={14} className="text-secondary" /> Laptop dưới 15 triệu</span>
+                    <ChevronRight size={14} className="text-muted" />
+                  </button>
+                  <button type="button" className="pv-cat-item" onClick={() => navigateShop('price=15to25m')}>
+                    <span className="d-flex align-items-center gap-2"><Tag size={14} className="text-secondary" /> Laptop 15 - 25 triệu</span>
+                    <ChevronRight size={14} className="text-muted" />
+                  </button>
+                  <button type="button" className="pv-cat-item" onClick={() => navigateShop('price=over40m')}>
+                    <span className="d-flex align-items-center gap-2"><Tag size={14} className="text-secondary" /> Laptop Cao cấp trên 40 triệu</span>
+                    <ChevronRight size={14} className="text-muted" />
+                  </button>
                 </div>
-              </div>
-              <div className="col-12 col-md-4">
-                <div className="p-4 rounded-4 h-100 text-start d-flex flex-column gap-3 shadow-sm border" style={{ backgroundColor: '#f8fafc', borderColor: 'var(--border-color)' }}>
-                  <div className="text-primary" style={{ color: 'var(--accent-red)' }}><ShieldCheck size={32} /></div>
-                  <h3 className="fs-5 display-font mb-0 text-dark" style={{ fontWeight: '600' }}>Bảo Hành Chính Hãng</h3>
-                  <p className="fs-7 text-secondary mb-0" style={{ lineHeight: '1.6' }}>
-                    Cam kết bảo hành chính hãng lỗi 1 đổi 1 tận nơi trong vòng 2 năm đối với tất cả lỗi từ nhà sản xuất.
-                  </p>
-                </div>
-              </div>
-              <div className="col-12 col-md-4">
-                <div className="p-4 rounded-4 h-100 text-start d-flex flex-column gap-3 shadow-sm border" style={{ backgroundColor: '#f8fafc', borderColor: 'var(--border-color)' }}>
-                  <div className="text-primary" style={{ color: 'var(--accent-red)' }}><Headphones size={32} /></div>
-                  <h3 className="fs-5 display-font mb-0 text-dark" style={{ fontWeight: '600' }}>Hỗ Trợ Kỹ Thuật 24/7</h3>
-                  <p className="fs-7 text-secondary mb-0" style={{ lineHeight: '1.6' }}>
-                    Đội ngũ kỹ sư CNTT tay nghề cao sẵn sàng hỗ trợ trực tuyến cài đặt phần mềm và giải quyết lỗi 24/7.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        </section>
 
-        {/* Section 2: Categories */}
-        <section id="categories-section" className="py-5 position-relative" style={{ zIndex: 5, backgroundColor: 'var(--bg-primary)' }}>
-          <motion.div 
-            className="container px-4 px-md-5"
-            initial={{ opacity: 0, y: 40 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.15 }}
-            transition={{ duration: 0.6, ease: 'easeOut', delay: 0.1 }}
-          >
-            <div className="text-center mb-5">
-              <span className="text-danger text-uppercase fw-bold tracking-widest fs-8 mb-2 d-block" style={{ letterSpacing: '0.15em', fontSize: '0.75rem', color: 'var(--accent-red)' }}>
-                Dòng Laptop Chuyên Biệt
-              </span>
-              <h2 className="fs-2 display-font text-dark mb-0" style={{ fontWeight: '700' }}>Danh Mục Sản Phẩm</h2>
+                <button
+                  type="button"
+                  className="pv-cat-item mt-2 fw-bold"
+                  style={{ backgroundColor: '#eff6ff', color: 'var(--accent-primary)' }}
+                  onClick={() => { setCurrentPage('compare'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
+                >
+                  <span className="d-flex align-items-center gap-2">
+                    <Sparkles size={15} /> Trợ lý AI So sánh
+                  </span>
+                  <ChevronRight size={14} />
+                </button>
+              </div>
             </div>
 
-            <div className="row g-4 justify-content-center">
-              {categories.filter(c => c.id !== 'all').map((cat, idx) => {
-                const catImg = idx % 3 === 0 ? bannerImg : idx % 3 === 1 ? laptopOfficeImg : laptopGraphicsImg;
-                const CatIcon = idx % 3 === 0 ? Cpu : idx % 3 === 1 ? Laptop : Palette;
-                return (
-                  <div className="col-12 col-md-4" key={cat.id}>
-                    <div
-                      className="tech-card rounded-4 overflow-hidden cursor-pointer h-100"
-                      onClick={() => handleShopRedirect(cat.id)}
-                      style={{ border: '1px solid var(--border-color)' }}
+            {/* Cột giữa: Banner Slider Lớn */}
+            <div className="col-12 col-lg-6">
+              <div className="pv-hero-banner h-100 p-4 p-md-5 d-flex flex-column justify-content-between">
+                <AnimatePresence mode="wait" custom={adDirection}>
+                  <motion.div
+                    key={activeHeroAd}
+                    custom={adDirection}
+                    variants={adVariants}
+                    initial="enter"
+                    animate="center"
+                    exit="exit"
+                    transition={{ duration: 0.32, ease: 'easeInOut' }}
+                    className="row align-items-center g-3 flex-grow-1"
+                  >
+                    <div className="col-12 col-sm-7 text-start">
+                      <span
+                        className="badge rounded-pill mb-2 px-3 py-1 fw-semibold"
+                        style={{ backgroundColor: 'rgba(255,255,255,0.16)', color: '#dbeafe', fontSize: '0.7rem', letterSpacing: '0.06em' }}
+                      >
+                        {currentAd.tagline}
+                      </span>
+                      <h1 className="display-font fw-extrabold text-white mb-2" style={{ fontSize: 'clamp(1.45rem, 2.5vw, 2rem)', lineHeight: '1.2' }}>
+                        {currentAd.title}
+                      </h1>
+                      <p className="mb-3" style={{ color: '#dbeafe', fontSize: '0.86rem', lineHeight: '1.55' }}>
+                        {currentAd.desc}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => navigateShop(currentAd.query)}
+                        className="btn btn-light fw-bold px-3 py-2 rounded-3 d-inline-flex align-items-center gap-2"
+                        style={{ color: '#1e3a8a', fontSize: '0.85rem' }}
+                      >
+                        {currentAd.cta} <ArrowRight size={15} />
+                      </button>
+                    </div>
+                    <div className="col-12 col-sm-5 d-flex justify-content-center">
+                      <img
+                        src={currentAd.image}
+                        alt={currentAd.title}
+                        className="img-fluid"
+                        style={{ maxHeight: '215px', objectFit: 'contain', filter: 'drop-shadow(0 16px 24px rgba(0,0,0,0.35))' }}
+                      />
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
+
+                {/* Slider controls */}
+                <div className="d-flex align-items-center justify-content-between pt-3">
+                  <div className="d-flex align-items-center gap-2">
+                    {adBanners.map((b, idx) => (
+                      <button
+                        key={b.id}
+                        type="button"
+                        onClick={() => { setAdDirection(idx > activeHeroAd ? 1 : -1); setActiveHeroAd(idx) }}
+                        className="btn p-0 border-0 rounded-pill"
+                        style={{
+                          width: activeHeroAd === idx ? '24px' : '8px',
+                          height: '7px',
+                          backgroundColor: activeHeroAd === idx ? '#ffffff' : 'rgba(255,255,255,0.35)',
+                          transition: 'all 0.25s ease'
+                        }}
+                        aria-label={`Banner ${idx + 1}`}
+                      />
+                    ))}
+                  </div>
+                  <div className="d-flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => { setAdDirection(-1); setActiveHeroAd(prev => (prev - 1 + 3) % 3) }}
+                      className="btn btn-sm rounded-circle p-0 d-flex align-items-center justify-content-center"
+                      style={{ width: '30px', height: '30px', backgroundColor: 'rgba(255,255,255,0.16)', color: '#ffffff', border: 'none' }}
+                      aria-label="Banner trước"
                     >
-                      <div className="position-relative" style={{ height: '170px', backgroundColor: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-                        <img src={catImg} alt={cat.name} className="img-fluid h-100 object-fit-contain" />
+                      <ArrowLeft size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setAdDirection(1); setActiveHeroAd(prev => (prev + 1) % 3) }}
+                      className="btn btn-sm rounded-circle p-0 d-flex align-items-center justify-content-center"
+                      style={{ width: '30px', height: '30px', backgroundColor: 'rgba(255,255,255,0.16)', color: '#ffffff', border: 'none' }}
+                      aria-label="Banner sau"
+                    >
+                      <ArrowRight size={14} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Cột phải: 2 Thẻ Promo (AI So sánh + Văn phòng) */}
+            <div className="col-12 col-lg-3 d-flex flex-column gap-3">
+              {/* Promo 1: AI Compare */}
+              <div
+                onClick={() => { setCurrentPage('compare'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
+                className="p-3 rounded-4 text-start cursor-pointer flex-fill d-flex flex-column justify-content-between"
+                style={{
+                  background: 'linear-gradient(135deg, #1d4ed8 0%, #4f46e5 100%)',
+                  color: '#ffffff',
+                  boxShadow: 'var(--shadow-sm)'
+                }}
+              >
+                <div>
+                  <span className="badge rounded-pill mb-2 px-2 py-1" style={{ backgroundColor: 'rgba(255,255,255,0.18)', color: '#ffffff', fontSize: '0.68rem' }}>
+                    <Sparkles size={11} className="me-1" /> TÍNH NĂNG MỚI
+                  </span>
+                  <h3 className="fs-6 fw-bold mb-1" style={{ color: '#ffffff' }}>Trợ lý AI So sánh Laptop</h3>
+                  <p className="mb-2" style={{ color: '#e0e7ff', fontSize: '0.78rem', lineHeight: '1.45' }}>
+                    Chấm điểm cấu hình, chỉ ra ưu/nhược điểm giúp bạn chọn đúng máy trong 5 giây.
+                  </p>
+                </div>
+                <span className="fw-bold d-inline-flex align-items-center gap-1" style={{ fontSize: '0.8rem', color: '#ffffff' }}>
+                  So sánh ngay <ArrowRight size={14} />
+                </span>
+              </div>
+
+              {/* Promo 2: Laptop Văn phòng */}
+              <div
+                onClick={() => navigateShop('price=15to25m')}
+                className="p-3 rounded-4 text-start cursor-pointer flex-fill bg-white border d-flex align-items-center justify-content-between gap-2"
+                style={{ borderColor: 'var(--border-color)', boxShadow: 'var(--shadow-xs)' }}
+              >
+                <div>
+                  <span className="badge rounded-pill mb-1 px-2 py-1 fw-bold" style={{ backgroundColor: '#fef2f2', color: 'var(--color-price)', fontSize: '0.68rem' }}>
+                    ƯU ĐÃI TẦM TRUNG
+                  </span>
+                  <h3 className="fs-6 fw-bold mb-1 text-dark">Laptop 15 - 25 Triệu</h3>
+                  <p className="text-secondary mb-2" style={{ fontSize: '0.76rem', lineHeight: '1.4' }}>
+                    Cân bằng hiệu năng học tập, văn phòng & đồ họa nhẹ.
+                  </p>
+                  <span className="fw-bold d-inline-flex align-items-center gap-1" style={{ fontSize: '0.78rem', color: 'var(--accent-primary)' }}>
+                    Xem ngay <ChevronRight size={14} />
+                  </span>
+                </div>
+                <img src={laptopOfficeImg} alt="Laptop Văn phòng" style={{ width: '78px', height: '66px', objectFit: 'contain' }} className="flex-shrink-0" />
+              </div>
+            </div>
+          </div>
+
+          {/* KHỐI 2: DẢI THƯƠNG HIỆU + 4 CAM KẾT GỌN */}
+          <div className="bg-white rounded-4 border p-3 mb-3" style={{ borderColor: 'var(--border-color)' }}>
+            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-3 mb-3" style={{ borderBottom: '1px solid var(--border-color)' }}>
+              <span className="fw-bold text-uppercase text-secondary" style={{ fontSize: '0.75rem', letterSpacing: '0.06em' }}>
+                Thương hiệu nổi bật:
+              </span>
+              <div className="d-flex flex-wrap gap-2 flex-grow-1 justify-content-start justify-content-md-end">
+                {BRANDS.map((brand) => (
+                  <button
+                    key={brand}
+                    type="button"
+                    className="pv-brand-pill"
+                    onClick={() => navigateShop(`brand=${encodeURIComponent(brand)}`)}
+                  >
+                    {brand}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="row g-3 text-start">
+              {[
+                { icon: Truck, title: 'Miễn phí vận chuyển', sub: 'Đơn hàng từ 15.000.000 ₫' },
+                { icon: ShieldCheck, title: 'Bảo hành chính hãng', sub: '24 tháng lỗi 1 đổi 1' },
+                { icon: CreditCard, title: 'Thanh toán linh hoạt', sub: 'Hỗ trợ VNPAY QR & COD' },
+                { icon: Headphones, title: 'Tư vấn kỹ thuật 24/7', sub: 'Hỗ trợ chọn máy bằng AI' }
+              ].map((item, idx) => {
+                const IconComp = item.icon
+                return (
+                  <div key={idx} className="col-6 col-lg-3">
+                    <div className="d-flex align-items-center gap-2">
+                      <div
+                        className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                        style={{ width: '38px', height: '38px', backgroundColor: '#eff6ff', color: 'var(--accent-primary)' }}
+                      >
+                        <IconComp size={18} />
                       </div>
-                      <div className="p-4 text-start bg-white" style={{ borderTop: '1px solid var(--border-color)' }}>
-                        <div className="d-flex align-items-center justify-content-between mb-2">
-                          <div className="d-flex align-items-center gap-2">
-                            <span className="p-1.5 rounded bg-primary bg-opacity-10 text-primary"><CatIcon size={18} style={{ color: 'var(--accent-red)' }} /></span>
-                            <h3 className="fs-5 display-font mb-0 text-dark" style={{ fontWeight: '600' }}>{cat.name}</h3>
-                          </div>
-                          {cat.count != null && <span className="badge bg-light text-secondary border">{cat.count} SP</span>}
-                        </div>
-                        <p className="fs-8 text-secondary mb-0">{cat.description || `Khám phá các mẫu ${cat.name} chính hãng tại NEXUS Tech.`}</p>
+                      <div className="lh-sm">
+                        <div className="fw-bold text-dark" style={{ fontSize: '0.82rem' }}>{item.title}</div>
+                        <div className="text-secondary" style={{ fontSize: '0.73rem' }}>{item.sub}</div>
                       </div>
                     </div>
                   </div>
-                );
+                )
               })}
             </div>
-          </motion.div>
-        </section>
+          </div>
 
-        {/* Section 3: Featured Laptops */}
-        <section id="featured-section" className="py-5 position-relative" style={{ zIndex: 5, backgroundColor: '#ffffff', borderTop: '1px solid var(--border-color)' }}>
-          <motion.div 
-            className="container px-4 px-md-5"
-            initial={{ opacity: 0, y: 40 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.15 }}
-            transition={{ duration: 0.6, ease: 'easeOut' }}
-          >
-            <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-5 text-start gap-3">
-              <div>
-                <span className="text-danger text-uppercase fw-bold tracking-widest fs-8 mb-2 d-block" style={{ letterSpacing: '0.15em', fontSize: '0.75rem', color: 'var(--accent-red)' }}>
-                  Sản Phẩm Cao Cấp
+          {/* KHỐI 3A: DEAL GIÁ TỐT / KHUYẾN MÃI */}
+          <section id="sale-section" className="pv-section-card mb-4">
+            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-3 mb-3" style={{ borderBottom: '1px solid var(--border-color)' }}>
+              <div className="d-flex align-items-center gap-2">
+                <span
+                  className="d-inline-flex align-items-center justify-content-center rounded-3"
+                  style={{ width: '34px', height: '34px', backgroundColor: '#fef2f2', color: 'var(--color-price)' }}
+                >
+                  <Flame size={19} />
                 </span>
-                <h2 className="fs-2 display-font text-dark mb-0" style={{ fontWeight: '700' }}>Laptop Nổi Bật Nhất</h2>
-              </div>
-              <button 
-                className="btn btn-link text-danger fw-bold d-flex align-items-center gap-1 p-0 border-0 text-decoration-none"
-                onClick={() => handleShopRedirect('all')}
-                style={{ color: 'var(--accent-red)' }}
-              >
-                Xem tất cả sản phẩm <ChevronRight size={16} />
-              </button>
-            </div>
-
-            <div className="row g-4">
-              {featuredProducts.map((product) => (
-                <div key={product.id} className="col-12 col-md-6 col-lg-4">
-                  <ProductCard 
-                    product={product} 
-                    onSelectProduct={onSelectProduct} 
-                    setCurrentPage={setCurrentPage} 
-                  />
+                <div className="text-start">
+                  <h2 className="fs-5 mb-0 display-font fw-bold" style={{ color: 'var(--color-price)' }}>
+                    LAPTOP GIÁ TỐT MỖI NGÀY
+                  </h2>
                 </div>
-              ))}
-            </div>
-          </motion.div>
-        </section>
-
-        {/* Section 4: Sale Products */}
-        <section id="sale-section" className="py-5 position-relative" style={{ zIndex: 5, backgroundColor: 'var(--bg-primary)', borderTop: '1px solid var(--border-color)' }}>
-          <motion.div 
-            className="container px-4 px-md-5"
-            initial={{ opacity: 0, y: 40 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.15 }}
-            transition={{ duration: 0.6, ease: 'easeOut' }}
-          >
-            <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-5 text-start gap-3">
-              <div>
-                <span className="text-danger text-uppercase fw-bold tracking-widest fs-8 mb-2 d-block" style={{ letterSpacing: '0.15em', fontSize: '0.75rem', color: 'var(--accent-red)' }}>
-                  Giá Tốt Mỗi Ngày
-                </span>
-                <h2 className="fs-2 display-font text-dark mb-0" style={{ fontWeight: '700' }}>Laptop Đang Giảm Giá</h2>
               </div>
-              <button 
-                className="btn btn-link text-danger fw-bold d-flex align-items-center gap-1 p-0 border-0 text-decoration-none"
-                onClick={() => handleShopRedirect('all')}
-                style={{ color: 'var(--accent-red)' }}
+              <button
+                type="button"
+                className="btn btn-link p-0 text-decoration-none fw-semibold d-inline-flex align-items-center gap-1"
+                style={{ color: 'var(--accent-primary)', fontSize: '0.86rem' }}
+                onClick={() => navigateShop('')}
               >
-                Xem tất cả ưu đãi <ChevronRight size={16} />
+                Xem tất cả <ChevronRight size={16} />
               </button>
             </div>
 
-            <div className="row g-4">
+            <div className="row g-3">
               {saleProducts.map((product) => (
-                <div key={product.id} className="col-12 col-sm-6 col-md-4 col-lg-3">
-                  <ProductCard 
-                    product={product} 
-                    onSelectProduct={onSelectProduct} 
-                    setCurrentPage={setCurrentPage} 
+                <div key={product.id} className="col-12 col-sm-6 col-lg-3">
+                  <ProductCard
+                    product={product}
+                    onSelectProduct={onSelectProduct}
+                    setCurrentPage={setCurrentPage}
                   />
                 </div>
               ))}
             </div>
-          </motion.div>
-        </section>
+          </section>
+
+          {/* KHỐI 3B: LAPTOP NỔI BẬT / BÁN CHẠY */}
+          <section id="featured-section" className="pv-section-card mb-4">
+            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-3 mb-3" style={{ borderBottom: '1px solid var(--border-color)' }}>
+              <h2 className="fs-5 mb-0 display-font fw-bold text-dark">LAPTOP NỔI BẬT & HIỆU NĂNG CAO</h2>
+              <div className="d-flex flex-wrap align-items-center gap-2">
+                {dynamicCategories.slice(0, 3).map(c => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => navigateShop(`cat=${encodeURIComponent(c.id)}`)}
+                    className="btn btn-sm bg-light border text-secondary fw-medium"
+                    style={{ borderRadius: '999px', fontSize: '0.76rem' }}
+                  >
+                    {c.name}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className="btn btn-link p-0 ms-1 text-decoration-none fw-semibold d-inline-flex align-items-center gap-1"
+                  style={{ color: 'var(--accent-primary)', fontSize: '0.86rem' }}
+                  onClick={() => navigateShop('')}
+                >
+                  Xem tất cả <ChevronRight size={16} />
+                </button>
+              </div>
+            </div>
+
+            <div className="row g-3">
+              {featuredProducts.map((product) => (
+                <div key={product.id} className="col-12 col-sm-6 col-lg-3">
+                  <ProductCard
+                    product={product}
+                    onSelectProduct={onSelectProduct}
+                    setCurrentPage={setCurrentPage}
+                  />
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* KHỐI 3C: CÁC KHU VỰC SẢN PHẨM THEO DANH MỤC */}
+          {categorySections.map((sec) => (
+            <section key={sec.id} className="pv-section-card mb-4">
+              <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-3 mb-3" style={{ borderBottom: '1px solid var(--border-color)' }}>
+                <div className="text-start">
+                  <h2 className="fs-5 mb-0 display-font fw-bold text-dark text-uppercase">{sec.name}</h2>
+                  {sec.description && <p className="text-secondary mb-0" style={{ fontSize: '0.8rem' }}>{sec.description}</p>}
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-link p-0 text-decoration-none fw-semibold d-inline-flex align-items-center gap-1"
+                  style={{ color: 'var(--accent-primary)', fontSize: '0.86rem' }}
+                  onClick={() => navigateShop(`cat=${encodeURIComponent(sec.id)}`)}
+                >
+                  Xem tất cả {sec.name} <ChevronRight size={16} />
+                </button>
+              </div>
+
+              <div className="row g-3">
+                {sec.items.map((product) => (
+                  <div key={product.id} className="col-12 col-sm-6 col-lg-3">
+                    <ProductCard
+                      product={product}
+                      onSelectProduct={onSelectProduct}
+                      setCurrentPage={setCurrentPage}
+                    />
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
+
+        </div>
       </div>
     </>
   )

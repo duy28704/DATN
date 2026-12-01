@@ -79,14 +79,16 @@ function Dashboard() {
 
   return (
     <main id="main" className="main">
-      <div className="pagetitle">
-        <h1>Dashboard Overview</h1>
-        <nav>
-          <ol className="breadcrumb">
-            <li className="breadcrumb-item"><a href="#dashboard">Home</a></li>
-            <li className="breadcrumb-item active">Dashboard</li>
-          </ol>
-        </nav>
+      <div className="pagetitle d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div>
+          <h1>Tổng quan hệ thống</h1>
+          <nav>
+            <ol className="breadcrumb">
+              <li className="breadcrumb-item"><a href="#dashboard">Trang chủ</a></li>
+              <li className="breadcrumb-item active">Tổng quan</li>
+            </ol>
+          </nav>
+        </div>
       </div>
 
       <section className="section dashboard">
@@ -217,19 +219,19 @@ function Dashboard() {
                         </div>
                       </div>
                       <div className="col-md-4">
-                        <div className="p-3 bg-light rounded border text-center">
+                        <div className="p-3 bg-light rounded-3 border text-center">
                           <span className="text-muted fs-8 d-block mb-1">GIÁ BÁN TRUNG BÌNH</span>
-                          <strong className="fs-3 text-danger">{Number(avgPrice).toLocaleString('vi-VN')} ₫</strong>
+                          <strong className="fs-3" style={{ color: 'var(--accent-primary)' }}>{Number(avgPrice).toLocaleString('vi-VN')} ₫</strong>
                           <span className="d-block text-muted fs-9 mt-1">trên mỗi thiết bị</span>
                         </div>
                       </div>
                       <div className="col-md-4">
-                        <div className="p-3 bg-light rounded border text-center">
+                        <div className="p-3 bg-light rounded-3 border text-center">
                           <span className="text-muted fs-8 d-block mb-1">THIẾT BỊ ĐẮT NHẤT</span>
                           <strong className="fs-6 text-dark d-block text-truncate" title={mostExpensiveProduct?.name || 'N/A'}>
                             {mostExpensiveProduct ? mostExpensiveProduct.name : 'N/A'}
                           </strong>
-                          <span className="text-danger fw-bold fs-7">{mostExpensiveProduct ? (mostExpensiveProduct.displayPrice || `${Number(mostExpensiveProduct.price).toLocaleString('vi-VN')} ₫`) : '0'}</span>
+                          <span className="fw-bold fs-7" style={{ color: 'var(--accent-primary)' }}>{mostExpensiveProduct ? (mostExpensiveProduct.displayPrice || `${Number(mostExpensiveProduct.price).toLocaleString('vi-VN')} ₫`) : '0'}</span>
                         </div>
                       </div>
                     </div>

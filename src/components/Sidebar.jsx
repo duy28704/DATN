@@ -55,14 +55,14 @@ function Sidebar({ currentPage }) {
           <ul className={`nav-content collapse ${isProductsOpen ? 'show' : ''}`} style={{ listStyle: 'none', paddingLeft: '0' }}>
             <li>
               <a className={isProducts ? 'active' : ''} href="#dashboard/products">
-                <i className="bi bi-circle"></i>
+                <i className="bi bi-dot" style={{ fontSize: '18px' }}></i>
                 <span>Danh sách sản phẩm</span>
               </a>
             </li>
             {canViewTrash && (
               <li>
                 <a className={isTrash ? 'active' : ''} href="#dashboard/trash">
-                  <i className="bi bi-circle"></i>
+                  <i className="bi bi-dot" style={{ fontSize: '18px' }}></i>
                   <span>Thùng rác</span>
                 </a>
               </li>

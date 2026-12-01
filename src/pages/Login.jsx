@@ -544,7 +544,7 @@ const Login = ({ setCurrentPage }) => {
                           </form>
                         ) : (
                           <div className="d-flex flex-column gap-3">
-                            <div className="p-3 rounded bg-black d-flex flex-column gap-3" style={{ border: '1px solid rgba(255,255,255,0.02)' }}>
+                            <div className="p-3 rounded-3 bg-light d-flex flex-column gap-3" style={{ border: '1px solid var(--border-color)' }}>
                               <div className="row g-2 align-items-center">
                                 <div className="col-4 col-sm-3 text-secondary fs-7">Số điện thoại:</div>
                                 <div className="col-8 col-sm-9 text-white fw-medium d-flex align-items-center gap-2 fs-7">
@@ -595,7 +595,7 @@ const Login = ({ setCurrentPage }) => {
                             <span className="text-secondary fs-7">Đang tải lịch sử mua hàng...</span>
                           </div>
                         ) : orders.length === 0 ? (
-                          <div className="text-center py-5 bg-black rounded" style={{ border: '1px solid rgba(255,255,255,0.02)' }}>
+                          <div className="text-center py-5 bg-light rounded-3" style={{ border: '1px solid var(--border-color)' }}>
                             <Package size={48} className="text-secondary mb-3" />
                             <p className="text-secondary fs-7 mb-0">Bạn chưa thực hiện bất kỳ đơn hàng nào.</p>
                           </div>
@@ -650,11 +650,11 @@ const Login = ({ setCurrentPage }) => {
                                       >
                                         <div className="p-4 d-flex flex-column gap-4">
                                           {/* Timeline Tracker */}
-                                          <div className="p-3 rounded bg-black" style={{ border: '1px solid rgba(255,255,255,0.02)' }}>
+                                          <div className="p-3 rounded-3 bg-light" style={{ border: '1px solid var(--border-color)' }}>
                                             <p className="text-secondary fs-8 mb-3 uppercase tracking-wider">Trạng thái vận chuyển</p>
                                             <div className="d-flex align-items-center justify-content-between position-relative py-2">
                                               {/* Connection line background */}
-                                              <div className="position-absolute top-50 start-0 w-100 bg-secondary" style={{ height: '2px', transform: 'translateY(-50%)', zIndex: 1, opacity: 0.1 }}></div>
+                                              <div className="position-absolute top-50 start-0 w-100" style={{ height: '2px', transform: 'translateY(-50%)', zIndex: 1, backgroundColor: 'var(--border-color)' }}></div>
 
                                               {/* Colored Progress Line */}
                                               <div
@@ -669,17 +669,17 @@ const Login = ({ setCurrentPage }) => {
 
                                               <div className="d-flex flex-column align-items-center gap-1 position-relative" style={{ zIndex: 3 }}>
                                                 <div className="rounded-circle d-flex align-items-center justify-content-center text-white bg-danger" style={{ width: '24px', height: '24px', fontSize: '0.7rem' }}>1</div>
-                                                <span className="text-white fw-medium fs-8">Đã đặt hàng</span>
+                                                <span className="text-dark fw-medium fs-8">Đã đặt hàng</span>
                                               </div>
 
                                               <div className="d-flex flex-column align-items-center gap-1 position-relative" style={{ zIndex: 3 }}>
-                                                <div className={`rounded-circle d-flex align-items-center justify-content-center text-white ${(order.status === 'Đang vận chuyển' || order.status === 'Đã giao') ? 'bg-danger' : 'bg-dark border border-secondary'}`} style={{ width: '24px', height: '24px', fontSize: '0.7rem' }}>2</div>
-                                                <span className={`fs-8 ${(order.status === 'Đang vận chuyển' || order.status === 'Đã giao') ? 'text-white fw-medium' : 'text-secondary'}`}>Đang giao</span>
+                                                <div className={`rounded-circle d-flex align-items-center justify-content-center ${(order.status === 'Đang vận chuyển' || order.status === 'Đã giao') ? 'bg-danger text-white' : 'bg-white text-secondary border'}`} style={{ width: '24px', height: '24px', fontSize: '0.7rem' }}>2</div>
+                                                <span className={`fs-8 ${(order.status === 'Đang vận chuyển' || order.status === 'Đã giao') ? 'text-dark fw-medium' : 'text-secondary'}`}>Đang giao</span>
                                               </div>
 
                                               <div className="d-flex flex-column align-items-center gap-1 position-relative" style={{ zIndex: 3 }}>
-                                                <div className={`rounded-circle d-flex align-items-center justify-content-center text-white ${order.status === 'Đã giao' ? 'bg-danger' : 'bg-dark border border-secondary'}`} style={{ width: '24px', height: '24px', fontSize: '0.7rem' }}>3</div>
-                                                <span className={`fs-8 ${order.status === 'Đã giao' ? 'text-white fw-medium' : 'text-secondary'}`}>Đã giao</span>
+                                                <div className={`rounded-circle d-flex align-items-center justify-content-center ${order.status === 'Đã giao' ? 'bg-danger text-white' : 'bg-white text-secondary border'}`} style={{ width: '24px', height: '24px', fontSize: '0.7rem' }}>3</div>
+                                                <span className={`fs-8 ${order.status === 'Đã giao' ? 'text-dark fw-medium' : 'text-secondary'}`}>Đã giao</span>
                                               </div>
                                             </div>
                                           </div>
@@ -708,8 +708,8 @@ const Login = ({ setCurrentPage }) => {
                                             {order.items.map((item, idx) => (
                                               <div
                                                 key={idx}
-                                                className="d-flex align-items-center justify-content-between p-2 rounded bg-black bg-opacity-40"
-                                                style={{ border: '1px solid rgba(255,255,255,0.01)' }}
+                                                className="d-flex align-items-center justify-content-between p-2 rounded-3 bg-light"
+                                                style={{ border: '1px solid var(--border-color)' }}
                                               >
                                                 <div className="d-flex align-items-center gap-3">
                                                   <div className="p-1 bg-black rounded" style={{ width: '40px', height: '40px', display: 'flex', alignItems: 'center', justify: 'center' }}>

@@ -167,6 +167,23 @@ export const formatDisplayPrice = (price, displayPrice) => {
   return str;
 };
 
+const fetchWithRetry = async (fetcher, maxAttempts = 3, baseDelayMs = 1000) => {
+  let lastError;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await fetcher();
+    } catch (err) {
+      lastError = err;
+      if (attempt < maxAttempts) {
+        const waitMs = baseDelayMs * attempt;
+        console.warn(`[ProductContext] Request failed (attempt ${attempt}/${maxAttempts}), retrying in ${waitMs}ms...`, err?.message || err);
+        await new Promise(resolve => setTimeout(resolve, waitMs));
+      }
+    }
+  }
+  throw lastError;
+};
+
 export const ProductProvider = ({ children }) => {
   const [products, setProducts] = useState([])
   const [categories, setCategories] = useState([{ id: 'all', name: 'Tất cả Laptop' }])
@@ -176,7 +193,7 @@ export const ProductProvider = ({ children }) => {
 
   const refreshCategories = async () => {
     try {
-      const summary = await apiService.categories.getSummary()
+      const summary = await fetchWithRetry(() => apiService.categories.getSummary(), 3, 1000)
       const dynamicCats = (summary.categories || []).map(c => ({
         id: c.name,
         name: c.name,
@@ -193,7 +210,13 @@ export const ProductProvider = ({ children }) => {
   const fetchProducts = async () => {
     setLoading(true)
     try {
-      const data = await apiService.products.getAll()
+      const data = await fetchWithRetry(async () => {
+        const res = await apiService.products.getAll();
+        if (!Array.isArray(res)) {
+          throw new Error('Phản hồi danh sách sản phẩm không hợp lệ');
+        }
+        return res;
+      }, 3, 1000)
       if (data && data.length > 0) {
         const transformed = data.map(transformDbProduct)
         setProducts(transformed)
