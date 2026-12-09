@@ -154,7 +154,7 @@ const ProductCard = ({ product, onSelectProduct }) => {
                 e.stopPropagation()
                 toggleCompare(product)
               }}
-              title={isCompared ? 'Xóa khỏi so sánh' : 'Thêm vào so sánh AI'}
+              title={isCompared ? 'Xóa khỏi so sánh' : 'Thêm vào so sánh'}
             >
               <GitCompare size={14} />
               <span>{isCompared ? 'Đã chọn' : 'So sánh'}</span>

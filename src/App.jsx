@@ -27,6 +27,7 @@ import Sidebar from './components/Sidebar'
 import Footerdashboard from './components/Footerdashboard'
 import { motion, AnimatePresence } from 'framer-motion'
 import CompareBar from './components/CompareBar'
+import AiChatWidget from './components/AiChatWidget'
 
 function AppContent() {
   const [currentPage, setCurrentPageState] = useState('home')
@@ -81,6 +82,7 @@ function AppContent() {
   }, [showToast])
 
   const handleOpenCart = (step = 'cart') => {
+    window.dispatchEvent(new CustomEvent('nexus:close-ai-chat'))
     setCartDrawerStep(step)
     setCartOpen(true)
   }
@@ -221,7 +223,7 @@ function AppContent() {
   if (currentPage.startsWith('dashboard')) {
     return (
       <div className="admin-dashboard-layout">
-        <Headerdashboard />
+        <Headerdashboard onNavigate={setCurrentPage} />
         <Sidebar currentPage={currentPage} />
         {renderDashboardContent()}
         <Footerdashboard />
@@ -251,6 +253,8 @@ function AppContent() {
       <Footer setCurrentPage={setCurrentPage} />
 
       <CompareBar setCurrentPage={setCurrentPage} />
+
+      <AiChatWidget setCurrentPage={setCurrentPage} isCartOpen={cartOpen} />
 
       <AnimatePresence>
         {cartOpen && (

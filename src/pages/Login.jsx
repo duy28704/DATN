@@ -453,8 +453,8 @@ const Login = ({ setCurrentPage }) => {
                         )}
 
                         {profileError && (
-                          <div className="alert alert-danger d-flex align-items-center gap-2 fs-7 py-2 px-3 border-0 bg-danger bg-opacity-10 text-danger mb-4">
-                            <ShieldAlert size={16} />
+                          <div className="nexus-alert nexus-alert-danger align-items-center py-2 px-3 fs-7 mb-4" role="alert">
+                            <ShieldAlert size={16} className="alert-icon" />
                             <span>{profileError}</span>
                           </div>
                         )}
@@ -472,7 +472,7 @@ const Login = ({ setCurrentPage }) => {
                                   onChange={handleProfileChange}
                                   className={`form-control tech-input w-100 ${profileFieldErrors.name ? 'is-invalid border-danger' : ''}`}
                                 />
-                                {profileFieldErrors.name && <span className="text-danger fs-8 mt-1 d-block">{profileFieldErrors.name}</span>}
+                                {profileFieldErrors.name && <span className="fs-8 mt-1 d-block fw-medium" style={{ color: '#dc2626' }}>{profileFieldErrors.name}</span>}
                               </div>
                               <div className="col-12 col-sm-6">
                                 <label className="form-label text-secondary fs-7 mb-1">Số điện thoại</label>
@@ -484,7 +484,7 @@ const Login = ({ setCurrentPage }) => {
                                   className={`form-control tech-input w-100 ${profileFieldErrors.phone ? 'is-invalid border-danger' : ''}`}
                                   placeholder="Nhập SĐT nhận hàng"
                                 />
-                                {profileFieldErrors.phone && <span className="text-danger fs-8 mt-1 d-block">{profileFieldErrors.phone}</span>}
+                                {profileFieldErrors.phone && <span className="fs-8 mt-1 d-block fw-medium" style={{ color: '#dc2626' }}>{profileFieldErrors.phone}</span>}
                               </div>
                               <div className="col-12 col-sm-6">
                                 <label className="form-label text-secondary fs-7 mb-1">Ngày sinh</label>
@@ -495,7 +495,7 @@ const Login = ({ setCurrentPage }) => {
                                   onChange={handleProfileChange}
                                   className={`form-control tech-input w-100 ${profileFieldErrors.dob ? 'is-invalid border-danger' : ''}`}
                                 />
-                                {profileFieldErrors.dob && <span className="text-danger fs-8 mt-1 d-block">{profileFieldErrors.dob}</span>}
+                                {profileFieldErrors.dob && <span className="fs-8 mt-1 d-block fw-medium" style={{ color: '#dc2626' }}>{profileFieldErrors.dob}</span>}
                               </div>
                               <div className="col-12 col-sm-6">
                                 <label className="form-label text-secondary fs-7 mb-1">Giới tính</label>
@@ -520,7 +520,7 @@ const Login = ({ setCurrentPage }) => {
                                   className={`form-control tech-input w-100 ${profileFieldErrors.address ? 'is-invalid border-danger' : ''}`}
                                   placeholder="Nhập địa chỉ giao hàng mặc định"
                                 />
-                                {profileFieldErrors.address && <span className="text-danger fs-8 mt-1 d-block">{profileFieldErrors.address}</span>}
+                                {profileFieldErrors.address && <span className="fs-8 mt-1 d-block fw-medium" style={{ color: '#dc2626' }}>{profileFieldErrors.address}</span>}
                               </div>
                             </div>
 
@@ -775,7 +775,7 @@ const Login = ({ setCurrentPage }) => {
                 XÁC THỰC OTP
               </h1>
               <p className="text-secondary text-center fs-7 mb-4">
-                Vui lòng nhập mã OTP 6 chữ số đã được gửi đến địa chỉ email <strong className="text-white">{otpTarget.email}</strong> để hoàn tất đăng nhập.
+                Vui lòng nhập mã OTP 6 chữ số đã được gửi đến địa chỉ email <strong className="text-white">{otpTarget.email}</strong> để hoàn tất {otpFlowType === 'register' ? 'đăng ký tài khoản' : 'đăng nhập'}.
               </p>
 
               {/* Success Notification */}
@@ -788,8 +788,8 @@ const Login = ({ setCurrentPage }) => {
 
               {/* Error Notification */}
               {error && (
-                <div className="alert alert-danger d-flex align-items-center gap-2 fs-7 py-2 px-3 border-0 bg-danger bg-opacity-10 text-danger mb-4">
-                  <ShieldAlert size={16} />
+                <div className="nexus-alert nexus-alert-danger align-items-center py-2 px-3 fs-7 mb-4" role="alert">
+                  <ShieldAlert size={16} className="alert-icon" />
                   <span>{error}</span>
                 </div>
               )}
@@ -822,7 +822,7 @@ const Login = ({ setCurrentPage }) => {
                       <span className="visually-hidden">Loading...</span>
                     </div>
                   ) : (
-                    'Xác Nhận Đăng Nhập'
+                    otpFlowType === 'register' ? 'Xác Nhận Đăng Ký' : 'Xác Nhận Đăng Nhập'
                   )}
                 </button>
               </form>
@@ -841,9 +841,11 @@ const Login = ({ setCurrentPage }) => {
                     setOtpMode(false);
                     setError('');
                     setSuccessMsg('');
+                    setTurnstileResetTrigger(prev => prev + 1);
+                    setTurnstileToken('');
                   }}
                 >
-                  Quay lại màn hình đăng nhập
+                  {otpFlowType === 'register' ? 'Quay lại màn hình đăng ký' : 'Quay lại màn hình đăng nhập'}
                 </button>
               </div>
             </motion.div>
@@ -874,8 +876,8 @@ const Login = ({ setCurrentPage }) => {
 
               {/* Error Notification */}
               {error && (
-                <div className="alert alert-danger d-flex align-items-center gap-2 fs-7 py-2 px-3 border-0 bg-danger bg-opacity-10 text-danger mb-4">
-                  <ShieldAlert size={16} />
+                <div className="nexus-alert nexus-alert-danger align-items-center py-2 px-3 fs-7 mb-4" role="alert">
+                  <ShieldAlert size={16} className="alert-icon" />
                   <span>{error}</span>
                 </div>
               )}
@@ -897,7 +899,7 @@ const Login = ({ setCurrentPage }) => {
                         placeholder="Nhập tên của bạn"
                       />
                     </div>
-                    {fieldErrors.name && <span className="text-danger fs-8 mt-1 d-block">{fieldErrors.name}</span>}
+                    {fieldErrors.name && <span className="fs-8 mt-1 d-block fw-medium" style={{ color: '#dc2626' }}>{fieldErrors.name}</span>}
                   </div>
                 )}
 
@@ -915,7 +917,7 @@ const Login = ({ setCurrentPage }) => {
                       placeholder="email@vidu.com"
                     />
                   </div>
-                  {fieldErrors.email && <span className="text-danger fs-8 mt-1 d-block">{fieldErrors.email}</span>}
+                  {fieldErrors.email && <span className="fs-8 mt-1 d-block fw-medium" style={{ color: '#dc2626' }}>{fieldErrors.email}</span>}
                 </div>
 
                 <div>
@@ -932,7 +934,7 @@ const Login = ({ setCurrentPage }) => {
                       placeholder="Tối thiểu 6 ký tự (1 chữ + 1 số)"
                     />
                   </div>
-                  {fieldErrors.password && <span className="text-danger fs-8 mt-1 d-block">{fieldErrors.password}</span>}
+                  {fieldErrors.password && <span className="fs-8 mt-1 d-block fw-medium" style={{ color: '#dc2626' }}>{fieldErrors.password}</span>}
                 </div>
 
                 <div>

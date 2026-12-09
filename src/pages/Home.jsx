@@ -120,7 +120,7 @@ const Home = ({ setCurrentPage, onSelectProduct }) => {
     <>
       <SEO
         title="Trang Chủ | NEXUS Tech - Hệ Thống Laptop Chính Hãng"
-        description="Mua laptop Gaming, Văn phòng, Đồ họa chính hãng tại NEXUS Tech. Bộ lọc cấu hình chuyên sâu và Trợ lý AI so sánh chọn mua."
+        description="Mua laptop Gaming, Văn phòng, Đồ họa chính hãng tại NEXUS Tech. Bộ lọc cấu hình chuyên sâu và Chatbot AI gợi ý chọn mua."
         keywords="laptop, laptop gaming, laptop van phong, laptop do hoa, nexus tech, asus, lenovo, dell, hp, macbook"
         schema={websiteSchema}
       />
@@ -186,7 +186,7 @@ const Home = ({ setCurrentPage, onSelectProduct }) => {
                   onClick={() => { setCurrentPage('compare'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
                 >
                   <span className="d-flex align-items-center gap-2">
-                    <Sparkles size={15} /> Trợ lý AI So sánh
+                    <Sparkles size={15} /> So sánh Laptop
                   </span>
                   <ChevronRight size={14} />
                 </button>
@@ -285,9 +285,9 @@ const Home = ({ setCurrentPage, onSelectProduct }) => {
 
             {/* Cột phải: 2 Thẻ Promo (AI So sánh + Văn phòng) */}
             <div className="col-12 col-lg-3 d-flex flex-column gap-3">
-              {/* Promo 1: AI Compare */}
+              {/* Promo 1: AI Chatbot */}
               <div
-                onClick={() => { setCurrentPage('compare'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
+                onClick={() => window.dispatchEvent(new CustomEvent('nexus:open-ai-chat'))}
                 className="p-3 rounded-4 text-start cursor-pointer flex-fill d-flex flex-column justify-content-between"
                 style={{
                   background: 'linear-gradient(135deg, #1d4ed8 0%, #4f46e5 100%)',
@@ -297,15 +297,15 @@ const Home = ({ setCurrentPage, onSelectProduct }) => {
               >
                 <div>
                   <span className="badge rounded-pill mb-2 px-2 py-1" style={{ backgroundColor: 'rgba(255,255,255,0.18)', color: '#ffffff', fontSize: '0.68rem' }}>
-                    <Sparkles size={11} className="me-1" /> TÍNH NĂNG MỚI
+                    <Sparkles size={11} className="me-1" /> CHATBOT AI MỚI
                   </span>
-                  <h3 className="fs-6 fw-bold mb-1" style={{ color: '#ffffff' }}>Trợ lý AI So sánh Laptop</h3>
+                  <h3 className="fs-6 fw-bold mb-1" style={{ color: '#ffffff' }}>Trợ lý AI Gợi ý Laptop</h3>
                   <p className="mb-2" style={{ color: '#e0e7ff', fontSize: '0.78rem', lineHeight: '1.45' }}>
-                    Chấm điểm cấu hình, chỉ ra ưu/nhược điểm giúp bạn chọn đúng máy trong 5 giây.
+                    Nhập ngân sách và nhu cầu học tập, code hoặc gaming để nhận ngay 3 mẫu máy phù hợp.
                   </p>
                 </div>
                 <span className="fw-bold d-inline-flex align-items-center gap-1" style={{ fontSize: '0.8rem', color: '#ffffff' }}>
-                  So sánh ngay <ArrowRight size={14} />
+                  Chat tư vấn ngay <ArrowRight size={14} />
                 </span>
               </div>
 

@@ -224,14 +224,14 @@ const ProductDetail = ({ productId, setCurrentPage, onSelectProduct, onBuyNow })
                     style={{ borderRadius: '10px' }}
                   >
                     <GitCompare size={16} />
-                    {isCompared ? 'Đã thêm vào So sánh AI' : 'Thêm vào So sánh AI'}
+                    {isCompared ? 'Đã thêm vào So sánh' : 'Thêm vào So sánh'}
                   </button>
                   <button
                     type="button"
                     onClick={() => {
-                      if (!isCompared) toggleCompare(product)
-                      setCurrentPage('compare')
-                      window.scrollTo({ top: 0, behavior: 'smooth' })
+                      window.dispatchEvent(new CustomEvent('nexus:open-ai-chat', {
+                        detail: { prompt: `Tư vấn cho mình về mẫu ${product.name} hoặc gợi ý máy cùng tầm giá` }
+                      }))
                     }}
                     className="btn btn-sm btn-outline-primary py-2 px-3 fw-semibold d-inline-flex align-items-center gap-1"
                     style={{ borderRadius: '10px' }}

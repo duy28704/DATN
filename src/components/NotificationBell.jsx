@@ -1,7 +1,16 @@
-import React, { useState, useEffect, useContext, useRef } from 'react'
-import { Bell, ShoppingBag, CreditCard, Package, Info, Tag, CheckCheck, Trash2 } from 'lucide-react'
+import { useState, useEffect, useContext, useRef, useCallback } from 'react'
+import { Bell, ShoppingBag, Package, Info, Tag, CheckCheck } from 'lucide-react'
 import { AuthContext } from '../context/AuthContext'
 import { apiService } from '../services/api'
+
+const ADMIN_ROUTE_MAP = [
+  ['/admin/orders', 'dashboard/orders'],
+  ['/admin/products', 'dashboard/products'],
+  ['/admin/trash', 'dashboard/trash'],
+  ['/admin/inventory', 'dashboard/inventory'],
+  ['/admin/users', 'dashboard/users'],
+  ['/admin/categories', 'dashboard/categories']
+]
 
 export default function NotificationBell({ onNavigate }) {
   const { user } = useContext(AuthContext)
@@ -11,7 +20,7 @@ export default function NotificationBell({ onNavigate }) {
   const [loading, setLoading] = useState(false)
   const dropdownRef = useRef(null)
 
-  const fetchUnreadCount = async () => {
+  const fetchUnreadCount = useCallback(async () => {
     if (!user) return
     try {
       const count = await apiService.notifications.getUnreadCount()
@@ -19,9 +28,9 @@ export default function NotificationBell({ onNavigate }) {
     } catch (err) {
       console.error('Lỗi khi lấy số thông báo chưa đọc:', err)
     }
-  }
+  }, [user])
 
-  const fetchNotifications = async () => {
+  const fetchNotifications = useCallback(async () => {
     if (!user) return
     setLoading(true)
     try {
@@ -32,23 +41,44 @@ export default function NotificationBell({ onNavigate }) {
     } finally {
       setLoading(false)
     }
-  }
-
-  useEffect(() => {
-    if (user) {
-      fetchUnreadCount()
-      const interval = setInterval(fetchUnreadCount, 15000) // Poll every 15s
-      return () => clearInterval(interval)
-    }
   }, [user])
 
   useEffect(() => {
-    if (isOpen) {
-      fetchNotifications()
-    }
-  }, [isOpen])
+    if (!user) return
+    let cancelled = false
 
-  // Close dropdown on click outside
+    const loadCount = async () => {
+      await Promise.resolve()
+      if (!cancelled) {
+        fetchUnreadCount()
+      }
+    }
+
+    loadCount()
+    const interval = setInterval(fetchUnreadCount, 15000)
+    return () => {
+      cancelled = true
+      clearInterval(interval)
+    }
+  }, [user, fetchUnreadCount])
+
+  useEffect(() => {
+    if (!isOpen) return
+    let cancelled = false
+
+    const loadList = async () => {
+      await Promise.resolve()
+      if (!cancelled) {
+        fetchNotifications()
+      }
+    }
+
+    loadList()
+    return () => {
+      cancelled = true
+    }
+  }, [isOpen, fetchNotifications])
+
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
@@ -59,17 +89,28 @@ export default function NotificationBell({ onNavigate }) {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
+  const resolveTargetRoute = (url) => {
+    if (!url) return null
+    for (const [prefix, route] of ADMIN_ROUTE_MAP) {
+      if (url.startsWith(prefix)) return route
+    }
+    if (url.startsWith('/admin')) return 'dashboard'
+    if (url.startsWith('/profile')) return 'login'
+    return null
+  }
+
   const handleMarkAsRead = async (id, url) => {
     try {
       await apiService.notifications.markAsRead(id)
       setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n))
       fetchUnreadCount()
-      if (url && onNavigate) {
+      const target = resolveTargetRoute(url)
+      if (target) {
         setIsOpen(false)
-        if (url.startsWith('/admin')) {
-          onNavigate('dashboard')
-        } else if (url.startsWith('/profile')) {
-          onNavigate('login')
+        if (onNavigate) {
+          onNavigate(target)
+        } else {
+          window.location.assign(`#${target}`)
         }
       }
     } catch (err) {
@@ -90,13 +131,13 @@ export default function NotificationBell({ onNavigate }) {
   const getTypeIcon = (type) => {
     switch (type) {
       case 'ORDER':
-        return <ShoppingBag size={16} className="text-danger" />
+        return <ShoppingBag size={16} style={{ color: '#e11d48' }} />
       case 'INVENTORY':
-        return <Package size={16} className="text-warning" />
+        return <Package size={16} style={{ color: '#f59e0b' }} />
       case 'PROMOTION':
-        return <Tag size={16} className="text-info" />
+        return <Tag size={16} style={{ color: '#0284c7' }} />
       default:
-        return <Info size={16} className="text-primary" />
+        return <Info size={16} style={{ color: '#4f46e5' }} />
     }
   }
 
@@ -105,13 +146,29 @@ export default function NotificationBell({ onNavigate }) {
   return (
     <div className="position-relative" ref={dropdownRef}>
       <button
-        className="btn btn-link text-white position-relative p-2 border-0"
+        type="button"
+        className="nx-icon-btn position-relative"
         onClick={() => setIsOpen(!isOpen)}
         title="Thông báo"
+        aria-label="Thông báo"
+        style={{ color: 'var(--text-primary)' }}
       >
         <Bell size={20} />
         {unreadCount > 0 && (
-          <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style={{ fontSize: '0.65rem' }}>
+          <span
+            className="badge rounded-pill d-flex align-items-center justify-content-center"
+            style={{
+              position: 'absolute',
+              top: '2px',
+              right: '2px',
+              backgroundColor: '#e11d48',
+              color: '#ffffff',
+              fontSize: '0.62rem',
+              minWidth: '18px',
+              height: '18px',
+              padding: '0 4px'
+            }}
+          >
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
@@ -119,14 +176,25 @@ export default function NotificationBell({ onNavigate }) {
 
       {isOpen && (
         <div
-          className="position-absolute end-0 mt-2 rounded shadow-lg overflow-hidden z-3"
-          style={{ width: '360px', backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }}
+          className="position-absolute end-0 mt-2 shadow-lg overflow-hidden"
+          style={{
+            width: 'min(360px, calc(100vw - 24px))',
+            backgroundColor: '#ffffff',
+            border: '1px solid var(--border-color)',
+            borderRadius: '14px',
+            zIndex: 1080
+          }}
         >
-          <div className="p-3 d-flex align-items-center justify-content-between border-bottom" style={{ borderColor: 'var(--border-color)' }}>
-            <h6 className="mb-0 text-white fw-bold fs-7">THÔNG BÁO</h6>
+          <div
+            className="p-3 d-flex align-items-center justify-content-between"
+            style={{ borderBottom: '1px solid var(--border-color)', backgroundColor: '#ffffff' }}
+          >
+            <h6 className="mb-0 fw-bold fs-7" style={{ color: 'var(--text-primary)' }}>THÔNG BÁO</h6>
             {notifications.some(n => !n.isRead) && (
               <button
-                className="btn btn-link text-secondary hover-red p-0 border-0 fs-8 d-flex align-items-center gap-1 text-decoration-none"
+                type="button"
+                className="btn btn-link p-0 border-0 fs-8 d-flex align-items-center gap-1 text-decoration-none fw-semibold"
+                style={{ color: 'var(--accent-primary)' }}
                 onClick={handleMarkAllAsRead}
               >
                 <CheckCheck size={14} /> Đánh dấu đã đọc
@@ -136,28 +204,44 @@ export default function NotificationBell({ onNavigate }) {
 
           <div className="overflow-auto" style={{ maxHeight: '380px' }}>
             {loading ? (
-              <div className="text-center py-4 text-secondary fs-8">Đang tải thông báo...</div>
+              <div className="text-center py-4 fs-8" style={{ color: 'var(--text-secondary)' }}>Đang tải thông báo...</div>
             ) : notifications.length === 0 ? (
-              <div className="text-center py-4 text-secondary fs-8">Bạn không có thông báo nào.</div>
+              <div className="text-center py-4 fs-8" style={{ color: 'var(--text-secondary)' }}>Bạn không có thông báo nào.</div>
             ) : (
               notifications.map((item) => (
                 <div
                   key={item.id}
-                  className={`p-3 border-bottom cursor-pointer transition-smooth ${!item.isRead ? 'bg-black bg-opacity-40' : 'bg-transparent'}`}
-                  style={{ borderColor: 'rgba(255,255,255,0.03)' }}
+                  className="p-3 cursor-pointer transition-smooth"
+                  style={{
+                    backgroundColor: !item.isRead ? '#eff6ff' : '#ffffff',
+                    borderBottom: '1px solid var(--border-color)'
+                  }}
                   onClick={() => handleMarkAsRead(item.id, item.referenceUrl)}
                 >
                   <div className="d-flex align-items-start gap-3">
-                    <div className="p-2 rounded bg-dark flex-shrink-0 mt-0.5">
+                    <div
+                      className="p-2 rounded-3 flex-shrink-0"
+                      style={{ backgroundColor: '#f1f5f9', border: '1px solid var(--border-color)' }}
+                    >
                       {getTypeIcon(item.type)}
                     </div>
-                    <div className="flex-grow-1">
-                      <div className="d-flex align-items-center justify-content-between">
-                        <h6 className={`fs-8 mb-1 ${!item.isRead ? 'text-white fw-bold' : 'text-secondary'}`}>{item.title}</h6>
-                        {!item.isRead && <span className="bg-danger rounded-circle d-inline-block" style={{ width: '6px', height: '6px' }}></span>}
+                    <div className="flex-grow-1 min-w-0">
+                      <div className="d-flex align-items-center justify-content-between gap-2">
+                        <h6
+                          className={`fs-8 mb-1 text-truncate ${!item.isRead ? 'fw-bold' : 'fw-medium'}`}
+                          style={{ color: !item.isRead ? 'var(--text-primary)' : 'var(--text-secondary)' }}
+                        >
+                          {item.title}
+                        </h6>
+                        {!item.isRead && (
+                          <span
+                            className="rounded-circle d-inline-block flex-shrink-0"
+                            style={{ width: '7px', height: '7px', backgroundColor: '#e11d48' }}
+                          />
+                        )}
                       </div>
-                      <p className="text-secondary fs-8 mb-1 text-break">{item.content}</p>
-                      <span className="text-secondary" style={{ fontSize: '0.65rem' }}>
+                      <p className="fs-8 mb-1 text-break" style={{ color: '#475569' }}>{item.content}</p>
+                      <span style={{ fontSize: '0.68rem', color: '#94a3b8' }}>
                         {item.createdAt ? new Date(item.createdAt).toLocaleString('vi-VN') : ''}
                       </span>
                     </div>

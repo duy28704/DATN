@@ -309,18 +309,40 @@ export const apiService = {
       }
       return resJson.data;
     },
-    getAiCompareAdvice: async (productIds, usageNeed = 'general', customPrompt = '') => {
-      console.log(`[API] calling POST ${BASE_URL}/api/v1/products/compare/ai-advice`);
-      const response = await fetch(`${BASE_URL}/api/v1/products/compare/ai-advice`, {
+    askAiChat: async (message, history = []) => {
+      console.log(`[API] calling POST ${BASE_URL}/api/v1/products/ai-chat`);
+      const response = await fetch(`${BASE_URL}/api/v1/products/ai-chat`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ productIds, usageNeed, customPrompt })
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ message, history })
       });
       const resJson = await response.json();
       if (!response.ok) {
-        throw new Error(resJson.message || 'Không thể phân tích so sánh bằng AI lúc này.');
+        throw new Error(resJson.message || 'Không thể kết nối Trợ lý AI lúc này.');
+      }
+      return resJson.data;
+    },
+    getAiChatHistory: async () => {
+      console.log(`[API] calling GET ${BASE_URL}/api/v1/products/ai-chat/history`);
+      const response = await fetch(`${BASE_URL}/api/v1/products/ai-chat/history`, {
+        method: 'GET',
+        headers: getAuthHeaders()
+      });
+      const resJson = await response.json();
+      if (!response.ok) {
+        throw new Error(resJson.message || 'Không thể tải lịch sử chat AI.');
+      }
+      return resJson.data || [];
+    },
+    clearAiChatHistory: async () => {
+      console.log(`[API] calling DELETE ${BASE_URL}/api/v1/products/ai-chat/history`);
+      const response = await fetch(`${BASE_URL}/api/v1/products/ai-chat/history`, {
+        method: 'DELETE',
+        headers: getAuthHeaders()
+      });
+      const resJson = await response.json();
+      if (!response.ok) {
+        throw new Error(resJson.message || 'Không thể xóa lịch sử chat AI.');
       }
       return resJson.data;
     },

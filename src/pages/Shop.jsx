@@ -437,7 +437,7 @@ const Shop = ({ currentPage, onSelectProduct, setCurrentPage }) => {
                     className="btn btn-sm nx-btn-primary d-inline-flex align-items-center gap-1 ms-1"
                     style={{ borderRadius: '8px', padding: '6px 12px', fontSize: '0.8rem' }}
                   >
-                    <Sparkles size={14} /> So sánh AI
+                    <Sparkles size={14} /> So sánh
                   </button>
                 </div>
               </div>

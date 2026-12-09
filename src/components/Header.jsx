@@ -291,7 +291,7 @@ const Header = ({ currentPage, setCurrentPage, onCartOpen }) => {
                 }}
               >
                 <Sparkles size={18} style={{ color: 'var(--accent-primary)' }} />
-                <span className="d-none d-xl-inline">So sánh AI</span>
+                <span className="d-none d-xl-inline">So sánh</span>
                 {compareItems.length > 0 && (
                   <span
                     className="badge rounded-pill"
@@ -436,20 +436,6 @@ const Header = ({ currentPage, setCurrentPage, onCartOpen }) => {
                 Chính sách & Hỗ trợ
               </a>
             </div>
-
-            <a
-              href="#compare"
-              onClick={(e) => { e.preventDefault(); handleNav('compare'); }}
-              className="badge rounded-pill px-3 py-2 text-decoration-none d-inline-flex align-items-center gap-1 flex-shrink-0"
-              style={{
-                background: 'var(--accent-gradient)',
-                color: '#ffffff',
-                fontSize: '0.76rem',
-                fontWeight: 600
-              }}
-            >
-              <Sparkles size={13} /> Trợ lý AI So sánh Laptop
-            </a>
           </div>
         </div>
       </header>
@@ -490,7 +476,7 @@ const Header = ({ currentPage, setCurrentPage, onCartOpen }) => {
               onClick={(e) => { e.preventDefault(); handleNav('compare'); }}
             >
               <Sparkles size={15} style={{ color: 'var(--accent-primary)' }} />
-              Trợ lý AI So sánh
+              So sánh Laptop
             </a>
             {dynamicCategories.slice(0, 4).map(cat => (
               <a

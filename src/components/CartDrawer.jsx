@@ -180,7 +180,7 @@ const CartDrawer = ({ isOpen, onClose, setCurrentPage, initialStep = 'cart' }) =
   if (!isOpen) return null
 
   return (
-    <div className="position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-end" style={{ zIndex: 1050 }}>
+    <div className="position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-end" style={{ zIndex: 1095 }}>
       {/* Backdrop */}
       <motion.div
         initial={{ opacity: 0 }}

@@ -2,7 +2,7 @@ import { useContext } from 'react'
 import { AuthContext } from '../context/AuthContext'
 import NotificationBell from './NotificationBell'
 
-function Header() {
+function Header({ onNavigate }) {
   const { user, logout } = useContext(AuthContext)
   return (
     <header id="header" className="header fixed-top d-flex align-items-center">
@@ -51,7 +51,7 @@ function Header() {
       <nav className="header-nav ms-auto">
         <ul className="d-flex align-items-center gap-2">
           <li className="nav-item">
-            <NotificationBell />
+            <NotificationBell onNavigate={onNavigate} />
           </li>
 
           <li className="nav-item dropdown pe-2">

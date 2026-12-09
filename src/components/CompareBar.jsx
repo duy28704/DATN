@@ -1,6 +1,6 @@
 import { useContext } from 'react'
 import { ProductContext } from '../context/ProductContext'
-import { X, GitCompare, Sparkles } from 'lucide-react'
+import { X, GitCompare } from 'lucide-react'
 
 const CompareBar = ({ setCurrentPage }) => {
   const { compareItems, toggleCompare, clearCompare } = useContext(ProductContext)
@@ -59,7 +59,7 @@ const CompareBar = ({ setCurrentPage }) => {
 
             {compareItems.length < 2 && (
               <div className="text-secondary fs-8 fw-medium px-2 py-1 text-truncate">
-                Chọn thêm 1 laptop để so sánh AI
+                Chọn thêm 1 laptop để so sánh
               </div>
             )}
           </div>
@@ -79,7 +79,7 @@ const CompareBar = ({ setCurrentPage }) => {
             onClick={handleCompareClick}
             style={{ fontSize: '0.82rem', borderRadius: '10px' }}
           >
-            <Sparkles size={14} /> So sánh AI ({compareItems.length}/2)
+            <GitCompare size={14} /> So sánh ngay ({compareItems.length}/2)
           </button>
         </div>
       </div>

@@ -42,7 +42,7 @@ const Footer = ({ setCurrentPage }) => {
               </h3>
             </div>
             <p className="fs-7 text-secondary mb-4" style={{ lineHeight: '1.65' }}>
-              Hệ thống phân phối Laptop chính hãng thế hệ mới — kết hợp trải nghiệm mua sắm tinh gọn, đối chiếu cấu hình chuyên sâu và Trợ lý AI tư vấn chọn mua.
+              Hệ thống phân phối Laptop chính hãng thế hệ mới — kết hợp trải nghiệm mua sắm tinh gọn, đối chiếu cấu hình chuyên sâu và Chatbot AI gợi ý chọn mua.
             </p>
             <div className="d-flex align-items-center gap-2">
               {[
@@ -83,7 +83,7 @@ const Footer = ({ setCurrentPage }) => {
               </li>
               <li>
                 <a href="#compare" className="text-secondary" onClick={(e) => { e.preventDefault(); handleNav('compare'); }}>
-                  So sánh AI
+                  So sánh Laptop
                 </a>
               </li>
               <li>
